@@ -14,7 +14,10 @@ function deployCheck() {
     configResolved(config) {
       if (config.mode === 'e2e') return;
       const env = loadEnv(config.mode, config.envDir || config.root, 'VITE_');
-      const problems = findDeployProblems(env, { deployProject: process.env.GCLOUD_PROJECT });
+      const problems = findDeployProblems(env, {
+        deployProject: process.env.GCLOUD_PROJECT,
+        devBuild: config.env.DEV === true,
+      });
       if (problems.length === 0) return;
       throw new Error(
         [

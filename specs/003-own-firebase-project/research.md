@@ -42,6 +42,8 @@
   2. `VITE_FIREBASE_API_KEY`・`VITE_FIREBASE_AUTH_DOMAIN`・`VITE_FIREBASE_PROJECT_ID`・`VITE_FIREBASE_APP_ID` のどれかが空（FR-207）
   3. `VITE_FIREBASE_PROJECT_ID` が `demo-` で始まる（Emulator 専用の値のまま公開しようとしている）
   4. デプロイ先（R205 の `GCLOUD_PROJECT`）が分かっていて、`VITE_FIREBASE_PROJECT_ID` と違う
+  5. 開発用のビルドになっている（Vite の `config.env.DEV` が true。`NODE_ENV=development` のまま `vite build` を動かすと
+     こうなる）。アプリは `DEV` を見て Emulator につなぐ（R203）ので、1 と同じく公開しても使えない（FR-208。PR #1 のレビューで指摘）
 - **Rationale**: 設定が欠けたまま作ると、アプリは demo の値で組み立てられる。公開しても、開いた人はイベントを作れない。
   ビルドの時点で止めれば、公開する前に気づく（User Story 3）。`loadEnv` は環境変数とファイルを、Vite 本体と同じ優先順で読む。
   4 は、プロジェクトを切り替えたのに設定のファイルを直し忘れた場合に、別のプロジェクト向けのビルドを公開してしまうのを防ぐ（FR-206 の安全網）。

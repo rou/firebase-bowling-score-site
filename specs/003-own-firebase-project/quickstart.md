@@ -29,25 +29,30 @@ clone した直後のリポジトリでも確かめるなら: `git clone . /tmp/
 
 ## 3. 公開前の確かめ（User Story 3、SC-204）
 
-本番の値を書いた `.env.production.local` が無い状態で:
+結果は、手元の設定のファイル（`.env.local`、`.env.production.local` など）とシェルで設定した変数に左右される。
+なので、設定のファイルが無い clone で、変数を空にしてから動かす（`clean` は、`PATH` と `HOME` だけを残して動かす関数）。
 
 ```bash
-npm run build                                   # 止まり、足りない 4 項目の名前が出る
-VITE_USE_EMULATOR=1 npm run build               # 止まり、開発用の設定を外すよう出る
-VITE_FIREBASE_API_KEY=x VITE_FIREBASE_AUTH_DOMAIN=x VITE_FIREBASE_PROJECT_ID=my-app VITE_FIREBASE_APP_ID=x \
-  GCLOUD_PROJECT=other npm run build            # 止まり、デプロイ先と接続の設定が違うと出る
-VITE_FIREBASE_API_KEY=x VITE_FIREBASE_AUTH_DOMAIN=x VITE_FIREBASE_PROJECT_ID=my-app VITE_FIREBASE_APP_ID=x \
-  npm run build                                 # 通る
+git clone . /tmp/bowling-check && cd /tmp/bowling-check && npm ci
+clean() { env -i PATH="$PATH" HOME="$HOME" "$@"; }
+CFG="VITE_FIREBASE_API_KEY=x VITE_FIREBASE_AUTH_DOMAIN=x VITE_FIREBASE_PROJECT_ID=my-app VITE_FIREBASE_APP_ID=x"
+
+clean npm run build; echo "exit=$?"                                   # 止まり、足りない 4 項目の名前が出る
+clean VITE_USE_EMULATOR=1 npm run build; echo "exit=$?"               # 止まり、開発用の設定を外すよう出る
+clean sh -c "$CFG GCLOUD_PROJECT=other npm run build"; echo "exit=$?" # 止まり、デプロイ先と接続の設定が違うと出る
+clean sh -c "$CFG NODE_ENV=development npm run build"; echo "exit=$?" # 止まり、NODE_ENV を外すよう出る
+clean sh -c "$CFG npm run build"; echo "exit=$?"                      # 通る
+cd - && rm -rf /tmp/bowling-check
 ```
 
-**期待する結果**: 止まった 3 つでは `dist/` が新しく作られない。終了コードは 0 以外になる。
+**期待する結果**: 止まった 4 つでは、終了コードが 0 以外になり、`dist/` が作られない（作る前に止まる）。最後の 1 つは 0 になる。
 
 ## 4. 自分のプロジェクトへのデプロイ（User Story 2、SC-202・SC-203、手での確認）
 
 README の「自分の Firebase プロジェクトで動かす」だけを見て、上から順に行う。
 
 **期待する結果**:
-- 公開された `https://<ID>.web.app` で、イベントの作成・入力・別の端末での閲覧ができる。
+- `firebase deploy` が表示した `Hosting URL` で、イベントの作成・入力・別の端末での閲覧ができる。
 - `git status` に、追跡中のファイルの変更が 1 つも出ない。
 - `.firebaserc` を消した状態で `npx firebase deploy` を動かすと、どこにもデプロイされずに止まる（spec の Edge Cases）。
 

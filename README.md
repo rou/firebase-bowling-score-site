@@ -117,12 +117,14 @@ npx firebase deploy --only hosting,firestore:rules
 - `VITE_USE_EMULATOR=1` が残っている（`.env.local` に書いた場合も含む）
 - `VITE_FIREBASE_PROJECT_ID` が `demo-` で始まる（Emulator 専用の値のまま）
 - デプロイ先のプロジェクトと `VITE_FIREBASE_PROJECT_ID` が違う
+- 環境変数 `NODE_ENV=development` が設定されている（開発用のビルドになり、Emulator につないでしまう）
 
 デプロイ先を指定しないまま `firebase deploy` を動かすと、どこにも公開されずに止まります。
 
 ### 3. 公開されたことを確かめる
 
-表示された `https://<プロジェクトID>.web.app` を開き、イベントを作ります。参加用の URL を別の端末で開き、
+`firebase deploy` の最後に表示される `Hosting URL` を開き、イベントを作ります（サイトの名前はプロジェクト ID と
+違うことがあるので、ID から URL を組み立てず、表示されたものを使います）。参加用の URL を別の端末で開き、
 投球を入力すると数秒で反映されることを確かめます。
 
 ### プロジェクトを複数使い分ける

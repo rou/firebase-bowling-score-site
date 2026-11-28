@@ -54,6 +54,13 @@ describe('findDeployProblems', () => {
     expect(problems[0]).toContain('VITE_FIREBASE_PROJECT_ID');
   });
 
+  it('開発用のビルド（DEV が true）なら、NODE_ENV を外すよう促す', () => {
+    const problems = findDeployProblems(complete, { devBuild: true });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('NODE_ENV');
+    expect(findDeployProblems(complete, { devBuild: false })).toEqual([]);
+  });
+
   it('複数の問題はすべて返す', () => {
     const problems = findDeployProblems(
       { VITE_USE_EMULATOR: '1', VITE_FIREBASE_PROJECT_ID: 'demo-x' },

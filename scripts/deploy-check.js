@@ -6,11 +6,18 @@ const isBlank = (value) => value === undefined || value === null || String(value
 
 /**
  * @param {Record<string, string | undefined>} env  loadEnv で読んだ値
- * @param {{ deployProject?: string }} [options]  デプロイ先の ID（firebase deploy の predeploy では GCLOUD_PROJECT）
+ * @param {{ deployProject?: string, devBuild?: boolean }} [options]
+ *   deployProject: デプロイ先の ID（firebase deploy の predeploy では GCLOUD_PROJECT）
+ *   devBuild: 開発用のビルドか（Vite の config.env.DEV。NODE_ENV=development で true になる）
  * @returns {string[]} 問題ごとの日本語の文。空なら問題なし
  */
-export function findDeployProblems(env, { deployProject } = {}) {
+export function findDeployProblems(env, { deployProject, devBuild = false } = {}) {
   const problems = [];
+
+  // DEV が true のビルドでは、アプリが Emulator（127.0.0.1）につなぐ（src/firebase-config.js の usesEmulator）
+  if (devBuild === true) {
+    problems.push('開発用のビルドになっています（NODE_ENV=development）。NODE_ENV を外すか production にしてからビルドしてください。');
+  }
 
   const missing = REQUIRED_ENV_KEYS.filter((key) => isBlank(env[key]));
   if (missing.length > 0) {

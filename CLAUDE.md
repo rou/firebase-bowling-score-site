@@ -89,7 +89,7 @@ npm run dev          # 開発サーバー（http://127.0.0.1:5173、Emulator に
 npm run test:unit    # スコア計算などのユニットテスト（Vitest）
 npm run test:rules   # セキュリティルールのテスト（Firebase Emulator）
 npm run test:e2e     # 画面のテスト（Playwright: iPhone SE、iPad 縦、iPad 横、幅 360px・768px）
-npm run build        # 公開用のビルド。接続の設定が欠けている・VITE_USE_EMULATOR=1・demo- の ID・デプロイ先と食い違う、なら止まる
+npm run build        # 公開用のビルド。接続の設定が欠けている・VITE_USE_EMULATOR=1・demo- の ID・デプロイ先と食い違う・NODE_ENV=development、なら止まる
 ```
 
 - デプロイ先の指定（`.firebaserc`）はリポジトリで管理しない（003 の R201）。使う人が `npx firebase use --add` で手元に作る。

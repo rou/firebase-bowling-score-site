@@ -157,3 +157,9 @@ Task: "T011 001 の quickstart.md の「5. デプロイ」を書き換える"
 - [X] T024 package.json に `"license": "MIT"` を足す per FR-211 (missing)
 - [X] T025 README.md の末尾に「## ライセンス」の節を足す。MIT であること、LICENSE へのリンク、公開した成果物には依存ライブラリ（Firebase SDK は Apache-2.0 など）の表示が含まれることを書く per FR-211 (missing)
 - [X] T026 specs/003-own-firebase-project/quickstart.md に、成果物に著作権の表示が残っていることを確かめる手順（T022 の確かめ方）を足す。CLAUDE.md の「依存関係」に近い所に、実行時の依存を足すときは MIT と両立するライセンスか確かめることを書く per FR-212 / spec Assumptions (partial)
+
+## Phase 8: PR #1 のレビューへの対応
+
+- [X] T027 scripts/deploy-check.js の `findDeployProblems` に `devBuild` を足し、true なら `NODE_ENV` を外すよう促す文を返す。vite.config.js から `config.env.DEV === true` を渡す（`--mode e2e` は今までどおり対象外）。先に tests/unit/deploy-check.test.js にテストを足し、失敗を確かめてから実装する。contracts/deploy-check.md・research.md の R204・README の止まる条件・CLAUDE.md を合わせる per FR-208 (partial)
+- [X] T028 README.md の「3. 公開されたことを確かめる」と quickstart.md の「4」を、`firebase deploy` が表示する `Hosting URL` を開く形に直す（サイトの名前はプロジェクト ID と違うことがある） per FR-205 (partial)
+- [X] T029 quickstart.md の「3」を、設定のファイルが無い clone で、シェルの変数を空にして動かす手順に直す（手元の設定に結果が左右されないように） per SC-204 (partial)
