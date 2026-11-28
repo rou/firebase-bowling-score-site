@@ -1,0 +1,99 @@
+# CLAUDE.md
+
+このリポジトリで作業するエージェント向けの指示。グローバルの `~/.claude/CLAUDE.md` に加えて適用する。
+
+## プロジェクト
+
+複数家族（10 人前後）でボウリングに行くときに使う、スコア共有の Web アプリ。会場のスコアは手書きなので、
+点数の計算と集計をこのアプリで行う。入力はレーンに置いた端末で行い、閲覧は各自のスマホで行う。
+
+**現在の状態**: `specs/001-bowling-score-sharing/` と `specs/002-connection-wait-feedback/`（通信できないときに
+幹事の操作が止まったままになる不具合の修正）を実装済み。自動のテストはすべて通る。
+残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（本番のプロジェクトの準備と
+デプロイ）と、002 の tasks.md の T016（手での確認）。新しい作業は `main` から機能ごとのブランチを切って行う。
+
+## まず読むもの
+
+| ファイル | 内容 |
+|---|---|
+| `.specify/memory/constitution.md` | **憲章（最優先）**。仕様・計画・コードは、これに反してはならない |
+| `specs/001-bowling-score-sharing/spec.md` | 仕様（何を作るか）。Clarifications に、利用者が決めたことが残っている |
+| `specs/001-bowling-score-sharing/plan.md` | 技術構成、憲章のチェック、ソースの構成 |
+| `specs/001-bowling-score-sharing/research.md` | 設計の決定とその理由（R1〜R17） |
+| `specs/001-bowling-score-sharing/data-model.md` | Firestore と localStorage のデータの形。**フィールドの制約はここが正** |
+| `specs/001-bowling-score-sharing/contracts/` | 計算モジュールの関数、セキュリティルールの許可と拒否、画面の決まり |
+| `specs/001-bowling-score-sharing/tasks.md` | 実装のタスク（T001〜T073） |
+| `prototype/bowling.html` | 参考の試作版。計算と入力画面の考え方の元。**変更しない** |
+
+## 進め方（Spec Kit）
+
+- コマンドはハイフン区切り: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` →
+  `/speckit-analyze` → `/speckit-implement`
+- 仕様や計画を変えるときは、spec.md・plan.md・tasks.md・data-model.md の食い違いを残さない。
+  変えたあとは `/speckit-analyze` で確かめる。
+- 憲章を変えるときは `/speckit-constitution` を使う。バージョン、改定履歴、Sync Impact Report を更新する。
+
+## 守ること（憲章の要点）
+
+- **保存するのは `rolls` だけ**: 投球ごとのピン数の配列を保存し、点数・合計・順位はデータベースに保存しない。
+  表示するたびに計算する。
+- **スコア計算は純粋関数**: `src/score/` は DOM・Firebase・時刻に依存させない。テストを先に書き、失敗を確かめてから
+  実装する。ストライク、スペア、10 フレーム目、300 点、0 点のテストは必須。
+- **オフラインでも入力を失わない**: 書き込みはすべて `runTransaction` で行う。トランザクションはオフラインでは
+  失敗するので、オフライン中の操作は端末内の送信待ちリスト（`localStorage`）に貯め、通信が戻ったら自動で送る
+  （research.md の R1・R2）。
+- **UI フレームワークは使わない**: 素の JavaScript と ES Modules で書く。実行時の依存は `firebase` と QR コードの
+  ライブラリだけ。新しい依存を入れる前に利用者に確かめ、理由を plan.md に書く。
+- **無料の Spark プランで動かす**: Cloud Functions などの有料機能は使わない。読み書きの回数を増やす変更では、
+  research.md の R15 の見込みを更新する。
+- **安全性**: 書き込みには匿名認証が必要。セキュリティルールは型・長さ・範囲・書き込み期限（`writableUntil`）を
+  確かめる。ルールを変えたら、Emulator のテスト（許可と拒否の両方）を足す。
+- **スマホ優先**: 幅 360px を基準にし、ページ全体を横にずらさない。スコア表は、名前と合計の列を固定して、
+  表の中だけで横にスクロールさせる。タップ領域は 44px 以上、本文は 16px 以上。
+- **日本語の UI**: 文言はすべて日本語。ライトとダークの両方で読めるようにし、色だけで情報を伝えない
+  （ストライクは X、スペアは /）。
+
+## 実装で気をつけること
+
+- 画面は `src/ui/dom.js` の `el()` で組み立てる。文字列はテキストとして入るので、`innerHTML` は使わない
+  （QR コードの SVG だけが例外）。
+- 送信待ちリスト（`src/data/outbox.js`）は Firebase に依存しない形にしてあり、送る処理は `firestore-sender.js` にある。
+- 描き直しても入力中の欄が消えないよう、描き直す入力欄には必ず `id` を付ける（`deferWhileEditing`）。
+
+- 参加用 URL を開いた人は、誰でも入力・編集できる（役割による権限の区別はしない）。その代わり、削除と修正には
+  必ず確認を挟む。イベントそのものは削除できない。
+- Firestore Web SDK のトランザクションの中ではクエリが使えない。読むドキュメントの ID は、メンバーの一覧と
+  `gameCount` から組み立てる（research.md の R13a）。
+- 2 ゲーム目以降の `scores` は、そのゲームを初めて開いたときに `ensureGameScores` で作る
+  （data-model.md の「作る時期」）。
+- 「1 つ戻す」で取り消すのは、その端末で入力した投球だけ。確認は挟まない。
+- 削除できるゲームは、最後のゲームで、投球が無いときだけ。
+- 幹事の操作（`src/data/admin-ops.js`）は、認証を待つ所から書き終わるまでを `connected()`（`withDeadline`）で包み、
+  通信できなくても 10 秒で返す。入力の確かめは `connected()` の前に行う（002 の FR-106）。
+- 幹事画面の操作は `run(fn, okMessage, { key, coalesce })` を通す。ボタンには `data-op` に同じ key を付ける。
+  入力の欄から保存する操作は `coalesce: true`（送信中に変えた最後の値を、終わってから送る）。
+- ゲームの準備（`ensureGameScores`）は `createGamePreparer` を通す。オフラインでは試みず、`online` でやり直す（002 の R109）。
+- 幹事画面のボタンで保存するフォームの入力欄は `keepDraft()` で包み、監視の更新で描き直しても打った値を残す（002 の R110）。
+
+## コマンド
+
+```bash
+npm install
+npm run emulators    # Emulator（Firestore: 8280・WebSocket 9250、Auth: 9199）
+npm run dev          # 開発サーバー（http://127.0.0.1:5173、Emulator につなぐ）
+npm run test:unit    # スコア計算などのユニットテスト（Vitest）
+npm run test:rules   # セキュリティルールのテスト（Firebase Emulator）
+npm run test:e2e     # 画面のテスト（Playwright: iPhone SE、iPad 縦、iPad 横、幅 360px・768px）
+npm run build
+```
+
+- 完了と報告する前に、`test:unit` と `test:rules` を通す。画面に関わる変更では `test:e2e` も通す。
+- **`firebase deploy` は外に公開する操作なので、必ず利用者に確かめてから実行する。**
+- 確かめる手順の全体は `specs/001-bowling-score-sharing/quickstart.md` にある。
+- 画面のテストは `firebase emulators:exec` の中で動かす。Playwright の `webServer` で Emulator を立てると、
+  Java のプロセスが残ってポートがふさがることがあった。一部のファイルだけ動かすときは
+  `npx firebase emulators:exec --only firestore,auth --project demo-bowling "npx playwright test <名前> --project=iphone-se"`。
+- テストで使う Firebase のプロジェクト ID は `demo-bowling`（Emulator 専用）。本番の値は `VITE_FIREBASE_*` の環境変数で渡す。
+- 画面のテストのアプリは、開発用とは別のポート（開発サーバー 5174、本番ビルド 4174、ビルドの出力は `dist-e2e`）で
+  `playwright.config.js` が起動し、demo の値を環境変数で渡す。環境のファイルに本番の値があっても、テストの準備と同じ
+  `demo-bowling` につながる（002 の R111）。`npm run dev` を動かしたままでもテストできる。

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ボウリング スコア</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a family outing; clear and quick to tap at the lane
+   IDEA the printed score sheet clipped to an old alley's scoring desk
+   PICTURE the live score sheet itself: frames, marks, running totals
+   COLOUR white sheet, near-black ink, maple-lane band, pin-stripe red accent
+   TYPE Dela Gothic One for title and totals + Zen Kaku Gothic New
+   LAYOUT laptop: sheet + keypad left, ranking right; tablet/phone: sheet, keypad, ranking stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17130f);--ink:light-dark(#18140f,#f2ece3);--mute:light-dark(#6d655b,#a99f92);--line:light-dark(#d9d1c5,#3b332a);--wood:light-dark(#ecc98f,#5a3f22);--woodk:light-dark(#3a2610,#f6dfb8);--red:light-dark(#d1222b,#ff5a5f);--panel:light-dark(#faf6ef,#211b15);--sel:light-dark(#fff2dc,#33261a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(16px,3vw,32px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.top{background:var(--wood);color:var(--woodk);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;background-image:repeating-linear-gradient(90deg,transparent 0 38px,color-mix(in srgb,var(--woodk) 8%,transparent) 38px 40px)}
+h1{font:400 clamp(30px,5vw,44px)/1.05 "Dela Gothic One",sans-serif;margin:0;letter-spacing:-.01em}
+h2{font:400 22px/1.2 "Dela Gothic One",sans-serif;margin:0 0 10px}
+h3{font-size:16px;margin:18px 0 8px}
+.top p{margin:6px 0 0;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--woodk);color:var(--wood);border-color:var(--woodk)}
+.lanes{display:flex;gap:6px;padding:10px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+.lanes button{flex:none;font:inherit;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.lanes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{display:grid;gap:24px}
+@media(min-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) 330px;align-items:start}.rank{position:sticky;top:12px}}
+.scroll{overflow-x:auto}
+.lanehd{font-weight:700;color:var(--mute);margin:14px 0 6px;font-size:15px}
+.sheet{min-width:700px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.row{display:grid;grid-template-columns:8.5em repeat(9,minmax(0,1fr)) minmax(0,1.45fr) 66px;border-top:1px solid var(--ink);cursor:pointer}
+.row:first-child{border-top:0}
+.row.hd{cursor:default;background:var(--ink);color:var(--bg);font-size:13px;text-align:center}
+.row.hd div{padding:3px 0}
+.row.on{background:var(--sel)}
+.nm{padding:6px 8px;border-right:1px solid var(--ink);display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+.nm b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{font-size:13px;color:var(--mute)}
+.on .nm b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:2px}
+.fr{border-right:1px solid var(--ink);display:grid;grid-template-rows:24px 30px}
+.fr.cur{box-shadow:inset 0 0 0 2px var(--red)}
+.rb{display:flex;justify-content:flex-end}
+.b{width:22px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;font-weight:700;font-size:14px;line-height:23px}
+.b.x{color:var(--red)}
+.cum{text-align:center;font-weight:700;font-size:16px;line-height:30px;font-variant-numeric:tabular-nums}
+.tot{display:flex;align-items:center;justify-content:center;font:400 22px "Dela Gothic One",sans-serif;font-variant-numeric:tabular-nums}
+.pad{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);margin-top:16px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:2}
+.padhd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:10px}
+.padhd b{font-size:20px}
+.padhd span{color:var(--mute);font-size:15px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.keys button{font:700 22px "Zen Kaku Gothic New",sans-serif;min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.keys button:active{transform:translateY(1px)}
+.keys button.big{background:var(--red);border-color:var(--red);color:#fff}
+.keys button.undo{font-size:16px}
+.keys button:disabled{opacity:.25;cursor:default}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.rank{border:1.5px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
+.rr{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.rr .no{font:400 16px "Dela Gothic One",sans-serif;color:var(--mute)}
+.rr:first-child .no{color:var(--red)}
+.rr .who{font-size:15px;line-height:1.3}
+.rr .who small{color:var(--mute);font-size:13px}
+.rr .sc{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.rr .sc small{font-weight:400;color:var(--mute);font-size:13px}
+.bar{grid-column:2/4;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--wood)}
+.rr:first-child .bar i{background:var(--red)}
+.setup{border-top:1px solid var(--line);display:grid;gap:28px}
+@media(min-width:900px){.setup{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%}
+th{font-size:13px;color:var(--mute);text-align:left;font-weight:500;padding:4px}
+td{padding:4px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;width:100%}
+textarea{min-height:80px;padding:8px;font-size:13px;font-family:ui-monospace,monospace}
+td.n{width:5.5em}
+.x-btn{min-width:44px;padding:0}
+.note{font-size:13px;color:var(--mute)}
+.msg{font-size:15px;color:var(--red);min-height:1.5em;margin:6px 0 0}
+.empty{border:2px dashed var(--line);border-radius:10px;padding:24px;text-align:center;color:var(--mute)}
+.sample{font-size:13px;margin:10px 0 0;color:var(--mute)}
+.row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media(max-width:600px){.keys{grid-template-columns:repeat(4,minmax(0,1fr))}.keys button{min-height:52px}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{padding:0}td.n{width:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tot.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(1.25);color:var(--red)}to{transform:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>ボウリング スコア</h1>
+    <p id="sub">ストライク・スペアの計算は自動です</p>
+  </div>
+  <div class="seg" id="games"></div>
+</header>
+<nav class="lanes scroll" id="lanes" aria-label="レーン"></nav>
+<main class="band wrap">
+  <section>
+    <div id="sheets"></div>
+    <div class="pad" id="pad"></div>
+  </section>
+  <aside class="rank">
+    <h2>ランキング</h2>
+    <div class="seg" id="rview"></div>
+    <h3>個人</h3>
+    <div id="rankP"></div>
+    <h3>家族別（1人あたり平均）</h3>
+    <div id="rankF"></div>
+    <p class="note" id="hcnote"></p>
+  </aside>
+</main>
+<section class="band setup">
+  <div>
+    <h2>メンバー</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>名前</th><th>家族</th><th>レーン</th><th>ハンデ</th><th></th></tr></thead><tbody id="mem"></tbody></table></div>
+    <div class="row2"><button class="btn" id="add">＋ メンバーを追加</button></div>
+    <p class="note">ハンデはゲームごとに加算するピン数です（子ども向けなど）。投球順はレーン内の並び順です。</p>
+  </div>
+  <div>
+    <h2>レーンの端末をまとめる</h2>
+    <p class="note">各レーンのタブレットで「共有コードをコピー」し、LINEなどで集計役のMacに送って下に貼り付けると、全員のスコアが1つのランキングにまとまります。</p>
+    <div class="row2"><button class="btn" id="copy">共有コードをコピー</button></div>
+    <textarea id="code" aria-label="共有コード" placeholder="ここに共有コードを貼り付け"></textarea>
+    <div class="row2"><button class="btn" id="merge">貼り付けたコードを取り込む</button></div>
+    <p class="msg" id="msg" role="status"></p>
+    <h3>やり直し</h3>
+    <div class="row2"><button class="btn" id="reset">全部リセット</button><button class="btn" id="reset2" hidden>本当に全部消す</button></div>
+  </div>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const KEY='bowling-score-v1';
+
+function next(r){
+  let i=0;
+  for(let f=0;f<9;f++){
+    if(i>=r.length)return{f,max:10,ball:0};
+    if(r[i]===10){i++;continue}
+    if(i+1>=r.length)return{f,max:10-r[i],ball:1};
+    i+=2;
+  }
+  const a=r.slice(i);
+  if(a.length===0)return{f:9,max:10,ball:0};
+  if(a.length===1)return{f:9,max:a[0]===10?10:10-a[0],ball:1};
+  if(a.length===2){
+    if(a[0]===10)return{f:9,max:a[1]===10?10:10-a[1],ball:2};
+    if(a[0]+a[1]===10)return{f:9,max:10,ball:2};
+  }
+  return{done:true,f:10};
+}
+function analyze(r){
+  let i=0,total=0,blocked=false;const frames=[];
+  for(let f=0;f<10;f++){
+    const fr={rolls:[],score:null};
+    if(f<9){
+      if(i<r.length){
+        if(r[i]===10){fr.rolls=[10];if(!blocked&&r.length>i+2){total+=10+r[i+1]+r[i+2];fr.score=total}else blocked=true;i++}
+        else{fr.rolls=r.slice(i,i+2);
+          if(fr.rolls.length===2){const s=r[i]+r[i+1];
+            if(s===10){if(!blocked&&r.length>i+2){total+=10+r[i+2];fr.score=total}else blocked=true}
+            else if(!blocked){total+=s;fr.score=total}}
+          else blocked=true;
+          i+=fr.rolls.length}
+      }else blocked=true;
+    }else{
+      const a=r.slice(i,i+3);fr.rolls=a;
+      const need=a.length>=2&&(a[0]===10||a[0]+a[1]===10)?3:2;
+      if(!blocked&&a.length>=need){total+=a.slice(0,need).reduce((x,y)=>x+y,0);fr.score=total}
+    }
+    frames.push(fr);
+  }
+  return{frames,total};
+}
+const sym=v=>v===10?'X':v===0?'-':String(v);
+function marks(f,a){
+  if(f<9){
+    if(a[0]===10)return['','X'];
+    return[a.length>0?sym(a[0]):'',a.length>1?(a[0]+a[1]===10?'/':sym(a[1])):''];
+  }
+  const m=['','',''];
+  if(a.length>0)m[0]=sym(a[0]);
+  if(a.length>1)m[1]=a[0]===10?sym(a[1]):(a[0]+a[1]===10?'/':sym(a[1]));
+  if(a.length>2)m[2]=(a[0]===10&&a[1]!==10)?(a[1]+a[2]===10?'/':sym(a[2])):sym(a[2]);
+  return m;
+}
+
+/* sample data */
+function sampleState(){
+  let seed=20261222;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const sim=(sk,target)=>{const r=[];for(;;){const n=next(r);if(n.done||n.f>=target)break;
+    let v;if(n.max===10){v=rnd()<sk*.42?10:Math.min(9,Math.round(10*(sk*.75+rnd()*.35)))}
+    else{v=rnd()<sk*.6?n.max:Math.floor(rnd()*(n.max+1))}
+    r.push(Math.max(0,Math.min(n.max,v)))}return r};
+  const P=[['山田 健','山田家',1,.72,0],['佐藤 誠','佐藤家',1,.66,0],['山田 さき','山田家',1,.52,0],['佐藤 ゆう','佐藤家',1,.35,20],['山田 りく','山田家',1,.3,30],
+           ['鈴木 大輔','鈴木家',2,.75,0],['佐藤 みき','佐藤家',2,.5,0],['鈴木 えり','鈴木家',2,.5,0],['鈴木 はな','鈴木家',2,.42,10],['鈴木 そら','鈴木家',2,.28,40]];
+  const players=P.map(([name,fam,lane,sk,hc],k)=>({id:uid(),name,fam,lane,hc,sc:[sim(sk,10),sim(sk,lane===1?(k===0?6:5):4)]}));
+  return{ng:2,g:1,lane:1,view:'game',sel:players[1].id,players,hist:[],sample:true};
+}
+let S;
+function load(d){
+  if(d&&d.players){S=d;return}
+  try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);return}}catch(e){}
+  S=sampleState();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const lanesOf=()=>[...new Set(S.players.map(p=>+p.lane||1))].sort((a,b)=>a-b);
+const shown=()=>S.players.filter(p=>S.lane==='all'||+p.lane===+S.lane);
+const rolls=(p,g)=>(p.sc[g]||(p.sc[g]=[]));
+const byId=id=>S.players.find(p=>p.id===id);
+
+function renderTop(){
+  let h='';for(let g=0;g<S.ng;g++)h+=`<button data-g="${g}" aria-pressed="${g===S.g}">${g+1}ゲーム目</button>`;
+  $('games').innerHTML=h+'<button id="addg">＋ゲーム</button>';
+  const L=lanesOf();
+  if(S.lane!=='all'&&!L.includes(+S.lane))S.lane=L.length?L[0]:'all';
+  $('lanes').innerHTML=L.map(l=>`<button data-l="${l}" aria-pressed="${+S.lane===l}">レーン ${l}</button>`).join('')+`<button data-l="all" aria-pressed="${S.lane==='all'}">全員</button>`;
+}
+function rowHTML(p){
+  const r=rolls(p,S.g),A=analyze(r),n=next(r),on=p.id===S.sel;
+  const fr=A.frames.map((f,k)=>{const m=marks(k,f.rolls);
+    return `<div class="fr${on&&!n.done&&n.f===k?' cur':''}"><div class="rb">${m.map(x=>`<span class="b${x==='X'||x==='/'?' x':''}">${x}</span>`).join('')}</div><div class="cum">${f.score??''}</div></div>`}).join('');
+  return `<div class="row${on?' on':''}" data-p="${p.id}"><div class="nm"><b>${esc(p.name||'名前なし')}</b><small>${esc(p.fam||'')}${p.hc?` ・ハンデ${p.hc}`:''}</small></div>${fr}<div class="tot" data-t="${p.id}">${A.total}</div></div>`;
+}
+function renderSheets(){
+  const ps=shown();
+  if(!ps.length){$('sheets').innerHTML='<div class="empty">まだメンバーがいません。下の「メンバー」から追加してください。</div>';return}
+  const hd=`<div class="row hd"><div>名前</div>${[...Array(10)].map((_,i)=>`<div>${i+1}</div>`).join('')}<div>合計</div></div>`;
+  const groups=S.lane==='all'?lanesOf().map(l=>[l,ps.filter(p=>+p.lane===l)]):[[S.lane,ps]];
+  $('sheets').innerHTML=groups.map(([l,g])=>(S.lane==='all'?`<div class="lanehd">レーン ${l}</div>`:'')+`<div class="scroll"><div class="sheet">${hd}${g.map(rowHTML).join('')}</div></div>`).join('')+(S.sample?'<p class="sample">表示中はサンプルデータです。「全部リセット」で空にして使い始められます。</p>':'');
+}
+function renderPad(){
+  const p=byId(S.sel);
+  if(!p){$('pad').innerHTML='<p class="note">スコア表の名前をタップして入力する人を選んでください。</p>';return}
+  const n=next(rolls(p,S.g));
+  const hd=n.done?`<b>${esc(p.name)}</b><span>${S.g+1}ゲーム目 終了・${analyze(rolls(p,S.g)).total}点</span>`:`<b>${esc(p.name)}</b><span>${n.f+1}フレーム ${n.ball+1}投目・残り${n.max}本</span>`;
+  let k='';
+  for(let v=0;v<10;v++){const ok=!n.done&&v<=n.max&&!(v===n.max&&n.max<10);k+=`<button data-v="${v}"${ok?'':' disabled'}>${v===0?'0 (-)':v}</button>`}
+  const fresh=!n.done&&n.max===10;
+  k+=`<button class="big" data-v="${fresh?10:n.max}"${n.done?' disabled':''}>${fresh?'X':'/'}</button><button class="undo" id="undo"${S.hist.length?'':' disabled'}>1つ戻す</button>`;
+  $('pad').innerHTML=`<div class="padhd">${hd}</div><div class="keys">${k}</div><p class="hint">Macではキーボードでも入力できます：数字・X・/・-、Backspaceで戻す、↑↓で人を切り替え</p>`;
+}
+function gameScore(p,g){const r=rolls(p,g);return r.length?analyze(r).total+(+p.hc||0):null}
+function renderRank(){
+  $('rview').innerHTML=`<button data-v="game" aria-pressed="${S.view==='game'}">${S.g+1}ゲーム目</button><button data-v="all" aria-pressed="${S.view==='all'}">通算</button>`;
+  const rows=S.players.map(p=>{let s=0,c=0,done=true;
+    const gs=S.view==='game'?[S.g]:[...Array(S.ng).keys()];
+    gs.forEach(g=>{const v=gameScore(p,g);if(v!==null){s+=v;c++;if(!next(rolls(p,g)).done)done=false}});
+    return{p,s,c,done}}).filter(x=>x.c).sort((a,b)=>b.s-a.s);
+  const mx=Math.max(1,...rows.map(x=>x.s));
+  $('rankP').innerHTML=rows.length?rows.map((x,i)=>`<div class="rr"><span class="no">${i+1}</span><span class="who">${esc(x.p.name)} <small>${esc(x.p.fam||'')}</small></span><span class="sc">${x.s}${x.done?'':' <small>途中</small>'}</span><span class="bar"><i style="width:${x.s/mx*100}%"></i></span></div>`).join(''):'<p class="note">まだスコアがありません</p>';
+  const fam={};rows.forEach(x=>{const f=x.p.fam||'（家族未設定）';(fam[f]=fam[f]||{s:0,n:0}).s+=x.s;fam[f].n++});
+  const fr=Object.entries(fam).map(([f,v])=>({f,a:Math.round(v.s/v.n),n:v.n})).sort((a,b)=>b.a-a.a);
+  const fm=Math.max(1,...fr.map(x=>x.a));
+  $('rankF').innerHTML=fr.map((x,i)=>`<div class="rr"><span class="no">${i+1}</span><span class="who">${esc(x.f)} <small>${x.n}人</small></span><span class="sc">${x.a}</span><span class="bar"><i style="width:${x.a/fm*100}%"></i></span></div>`).join('');
+  $('hcnote').textContent=S.players.some(p=>+p.hc)?'ランキングはハンデ込みの点数です。':'';
+}
+function renderMem(){
+  $('mem').innerHTML=S.players.map(p=>`<tr data-p="${p.id}"><td><input id="nm-${p.id}" data-k="name" value="${esc(p.name)}" aria-label="名前"></td><td><input id="fm-${p.id}" data-k="fam" value="${esc(p.fam)}" aria-label="家族"></td><td class="n"><input id="ln-${p.id}" data-k="lane" type="number" min="1" max="40" inputmode="numeric" value="${p.lane}" aria-label="レーン"></td><td class="n"><input id="hc-${p.id}" data-k="hc" type="number" min="0" max="200" inputmode="numeric" value="${p.hc||0}" aria-label="ハンデ"></td><td><button class="btn x-btn" data-del="${p.id}" aria-label="削除">×</button></td></tr>`).join('');
+}
+function render(full){renderTop();renderSheets();renderPad();renderRank();if(full)renderMem();save()}
+
+function advance(p){
+  const lane=S.players.filter(q=>+q.lane===+p.lane);
+  const i=lane.indexOf(p);
+  for(let k=1;k<=lane.length;k++){const q=lane[(i+k)%lane.length];if(!next(rolls(q,S.g)).done){S.sel=q.id;return}}
+}
+function roll(v){
+  const p=byId(S.sel);if(!p)return;
+  const r=rolls(p,S.g),n=next(r);if(n.done||v>n.max)return;
+  r.push(v);S.hist.push([p.id,S.g]);if(S.hist.length>300)S.hist.shift();
+  const m=next(r);if(m.done||m.f!==n.f)advance(p);
+  render();
+  const t=document.querySelector(`[data-t="${p.id}"]`);if(t){t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop')}
+}
+function undo(){
+  const h=S.hist.pop();if(!h)return;const p=byId(h[0]);
+  if(p){rolls(p,h[1]).pop();S.sel=p.id;S.g=h[1]}
+  render();
+}
+
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(c=>s+=String.fromCharCode(c));return'BWL1:'+btoa(s)};
+const dec=t=>{const m=t.trim().match(/BWL1:([A-Za-z0-9+/=]+)/);if(!m)throw 0;const s=atob(m[1]);return JSON.parse(new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0))))};
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,.row[data-p]');if(!t)return;
+  if(t.dataset.g!==undefined){S.g=+t.dataset.g;return render()}
+  if(t.id==='addg'){S.ng++;S.g=S.ng-1;const f=S.players.find(p=>+p.lane===+S.lane)||S.players[0];if(f)S.sel=f.id;return render()}
+  if(t.dataset.l!==undefined){S.lane=t.dataset.l==='all'?'all':+t.dataset.l;const f=shown().find(p=>!next(rolls(p,S.g)).done)||shown()[0];if(f)S.sel=f.id;return render()}
+  if(t.classList.contains('row')){S.sel=t.dataset.p;return render()}
+  if(t.dataset.v!==undefined&&t.closest('#pad'))return roll(+t.dataset.v);
+  if(t.dataset.v!==undefined&&t.closest('#rview')){S.view=t.dataset.v;return render()}
+  if(t.id==='undo')return undo();
+  if(t.id==='add'){const L=lanesOf();const p={id:uid(),name:'',fam:'',lane:+S.lane||L[L.length-1]||1,hc:0,sc:[]};S.players.push(p);S.sel=p.id;render(true);const i=$('nm-'+p.id);if(i)i.focus();return}
+  if(t.dataset.del){S.players=S.players.filter(p=>p.id!==t.dataset.del);S.hist=S.hist.filter(h=>h[0]!==t.dataset.del);return render(true)}
+  if(t.id==='copy'){const c=enc({ng:S.ng,players:S.players});$('code').value=c;
+    const ok=()=>$('msg').textContent='コピーしました。LINEなどで集計役に送ってください。';
+    try{navigator.clipboard.writeText(c).then(ok,()=>{$('code').select();$('msg').textContent='コードを選択しました。コピーして送ってください。'})}catch(_){$('code').select()}
+    return}
+  if(t.id==='merge'){
+    try{const d=dec($('code').value);let a=0,u=0;
+      d.players.forEach(q=>{const p=byId(q.id);
+        if(!p){S.players.push(q);a++;return}
+        q.sc.forEach((r,g)=>{if(r&&(!p.sc[g]||r.length>p.sc[g].length)){p.sc[g]=r;u++}});
+        if(q.name)p.name=q.name;if(q.fam)p.fam=q.fam;p.lane=q.lane;p.hc=q.hc});
+      S.ng=Math.max(S.ng,d.ng||1);S.sample=false;$('code').value='';
+      $('msg').textContent=`取り込みました（新しいメンバー${a}人、更新${u}件）。`;S.lane='all';render(true)}
+    catch(_){$('msg').textContent='コードを読み取れませんでした。全文を貼り付けてください。'}
+    return}
+  if(t.id==='reset'){$('reset2').hidden=false;return}
+  if(t.id==='reset2'){S={ng:1,g:0,lane:1,view:'game',sel:null,players:[],hist:[],sample:false};$('reset2').hidden=true;$('msg').textContent='';return render(true)}
+});
+$('mem').addEventListener('input',e=>{
+  const i=e.target,tr=i.closest('tr');if(!tr)return;const p=byId(tr.dataset.p);if(!p)return;
+  const k=i.dataset.k;p[k]=k==='lane'?Math.max(1,+i.value||1):k==='hc'?Math.max(0,+i.value||0):i.value;
+  S.sample=false;renderTop();renderSheets();renderPad();renderRank();save();
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select')||e.metaKey||e.ctrlKey)return;
+  const p=byId(S.sel);const n=p?next(rolls(p,S.g)):{done:true};const k=e.key;
+  if(/^[0-9]$/.test(k)&&!n.done){const v=+k;if(v<=n.max)roll(v);e.preventDefault()}
+  else if((k==='x'||k==='X')&&!n.done&&n.max===10){roll(10);e.preventDefault()}
+  else if(k==='/'&&!n.done&&n.max<10){roll(n.max);e.preventDefault()}
+  else if(k==='-'&&!n.done){roll(0);e.preventDefault()}
+  else if(k==='Backspace'){undo();e.preventDefault()}
+  else if(k==='ArrowDown'||k==='ArrowUp'){const L=shown();if(!L.length)return;let i=L.findIndex(q=>q.id===S.sel);i=(i+(k==='ArrowDown'?1:L.length-1))%L.length;S.sel=L[i].id;render();e.preventDefault()}
+});
+
+function start(d){load(d&&d.players?d:null);if(!S.hist)S.hist=[];render(true)}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

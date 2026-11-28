@@ -1,0 +1,159 @@
+/* ---- 画面の上の帯（状態の帯）と見出し ---- */
+#status { position: sticky; top: 0; z-index: 20; }
+.statusbar {
+  display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center;
+  padding: 6px max(16px, env(safe-area-inset-left));
+  background: var(--panel); border-bottom: 1px solid var(--line); font-size: 16px;
+}
+.statusbar .st-off, .statusbar .st-expired { font-weight: 700; }
+.statusbar .st-ok { color: var(--ok); }
+.statusbar .st-warn { background: var(--warn-bg); padding: 0 8px; border-radius: 6px; }
+
+.topbar {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;
+  background: var(--wood); color: var(--wood-ink);
+  margin: -16px calc(-1 * max(16px, env(safe-area-inset-left))) 16px;
+  padding: 12px max(16px, env(safe-area-inset-left));
+}
+.topbar h1 { margin: 0; }
+.topbar .btn { border-color: currentColor; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+
+/* ---- 通知 ---- */
+#toasts {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom)); pointer-events: none;
+}
+.toast {
+  pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  max-width: 640px; width: 100%;
+  background: var(--ink); color: var(--bg); border-radius: 12px; padding: 8px 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / .25);
+}
+.toast .toast-msg { flex: 1 1 200px; }
+.toast .btn { border-color: currentColor; }
+.toast-warn { outline: 3px solid var(--accent); }
+body.has-pad #toasts { bottom: var(--pad-height, 0px); }
+
+/* ---- スコア表（FR-019、FR-020、research.md の R6） ----
+   名前の列と合計の列を固定し、フレームの部分だけを表の中で横にスクロールさせる */
+.lane-title { font-weight: 700; color: var(--mute); margin: 16px 0 6px; }
+.sheet-scroll {
+  overflow-x: auto; overscroll-behavior-x: contain;
+  border: 2px solid var(--ink); border-radius: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.sheet th, .sheet td { border-right: 1px solid var(--ink); border-top: 1px solid var(--ink); padding: 0; background: var(--bg); }
+.sheet thead th { border-top: 0; background: var(--ink); color: var(--bg); font-size: 16px; font-weight: 600; padding: 2px 0; text-align: center; }
+.sheet .c-name {
+  position: sticky; left: 0; z-index: 2;
+  width: 6em; min-width: 6em; max-width: 6em;
+  text-align: left; padding: 4px 8px; line-height: 1.25;
+}
+.sheet thead .c-name { text-align: left; padding-left: 8px; }
+.sheet .c-total {
+  position: sticky; right: 0; z-index: 2;
+  width: 3.6em; min-width: 3.6em; border-right: 0; border-left: 2px solid var(--ink);
+  text-align: center; font-size: 20px; font-weight: 800;
+}
+.sheet thead .c-total { font-size: 16px; }
+.sheet tbody .c-name .nm { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet tbody .c-name small { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet td.fr { min-width: 52px; vertical-align: top; }
+.sheet td.fr.f10 { min-width: 74px; }
+.fr .marks { display: flex; justify-content: flex-end; }
+.fr .mk {
+  width: 24px; height: 26px; line-height: 25px; text-align: center; font-size: 16px; font-weight: 700;
+  border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.fr .mk.hit { color: var(--accent); }
+.fr .cum { text-align: center; font-size: 16px; font-weight: 700; line-height: 28px; min-height: 28px; }
+.sheet tr.on th, .sheet tr.on td { background: var(--sel); }
+.sheet tr.on .c-name .nm::before { content: "▶ "; color: var(--accent); }
+.sheet td.fr.cur { box-shadow: inset 0 0 0 3px var(--accent); }
+.sheet tr.selectable { cursor: pointer; }
+.sheet .nm-btn {
+  display: block; width: 100%; min-height: 44px; padding: 0; margin: 0;
+  border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer;
+}
+.sheet td.fr[role="button"] { cursor: pointer; }
+.sheet tr.off .c-name small::after { content: " ・このゲームは投げない"; }
+
+/* ---- 入力パッド（FR-011〜013） ---- */
+.pad {
+  position: sticky; bottom: 0; z-index: 10;
+  background: var(--bg); border-top: 2px solid var(--ink);
+  margin: 16px calc(-1 * max(16px, env(safe-area-inset-left))) 0;
+  padding: 10px max(16px, env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));
+}
+.pad-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+.pad-head b { font-size: 20px; }
+.keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.keys button {
+  min-height: 56px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--panel); color: var(--ink); font-size: 22px; font-weight: 700; cursor: pointer;
+}
+.keys button.big { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.keys button.undo { font-size: 16px; }
+.keys button:active:not(:disabled) { transform: translateY(1px); }
+@media (max-width: 600px) {
+  .keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .keys button { min-height: 52px; }
+}
+/* 画面の低い端末（iPhone SE など）では、パッドを低くしてスコア表が見えるようにする（タップ領域は 44px 以上を保つ） */
+@media (max-height: 700px) {
+  .keys { gap: 6px; }
+  .keys button { min-height: 48px; }
+  .pad { padding-top: 6px; }
+  .pad-head { margin-bottom: 4px; }
+}
+/* タッチの端末では、キーボード操作の説明を出さない */
+@media (hover: none) and (pointer: coarse) {
+  .pad .kbd-hint { display: none; }
+}
+/* 行やフレームまでスクロールしたとき、上の帯と下のパッドに隠れないようにする */
+.sheet tbody tr { scroll-margin-top: 64px; scroll-margin-bottom: var(--pad-space, 16px); }
+body.has-pad { --pad-space: 300px; }
+
+/* ---- ランキング（FR-022〜026） ---- */
+.rank { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--panel); }
+.rank h2 { margin-top: 4px; }
+.rank ol { list-style: none; margin: 0; padding: 0; }
+.rank li {
+  display: grid; grid-template-columns: 3.4em minmax(0, 1fr) auto; gap: 2px 8px; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--line);
+}
+.rank .no { font-weight: 800; font-size: 18px; }
+.rank li.top .no { color: var(--accent); }
+.rank .who { line-height: 1.3; }
+.rank .who small { display: block; font-size: 16px; }
+.rank .sc { font-weight: 800; font-size: 20px; text-align: right; white-space: nowrap; }
+.rank .sc small { display: block; font-weight: 400; font-size: 16px; }
+.rank .prog { font-size: 16px; font-weight: 600; color: var(--mute); }
+
+/* ---- レイアウト（research.md の R7） ---- */
+.split { display: grid; gap: 24px; }
+@media (min-width: 1024px) {
+  .split { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .split > .side { position: sticky; top: 56px; }
+  .split .pad { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+}
+
+/* ---- 幹事画面 ---- */
+.form-grid { display: grid; gap: 8px 12px; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.list { list-style: none; margin: 0; padding: 0; }
+.list > li { display: grid; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 600px) {
+  .list.members > li { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) 6em 6em auto; align-items: end; }
+  .list.assign > li { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) 6em 6em; align-items: end; }
+  .list.lanes > li { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+}
+.list label { margin: 0 0 2px; font-weight: 500; font-size: 16px; color: var(--mute); }
+.qr { background: #fff; padding: 16px; border-radius: 12px; display: inline-block; }
+.qr svg { display: block; width: min(70vw, 280px); height: auto; }
+.url { word-break: break-all; font-size: 16px; }
+.edit-box { margin-top: 12px; }

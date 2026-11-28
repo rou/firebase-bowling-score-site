@@ -1,0 +1,32 @@
+# dependencies / build
+node_modules/
+dist/
+dist-e2e/
+build/
+coverage/
+
+# test output
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# firebase
+.firebase/
+*-debug.log
+firebase-debug.*.log
+ui-debug.log
+
+# environment files / local settings
+.env*
+!.env.example
+.claude/settings.local.json
+
+# logs / os / editors
+*.log
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/

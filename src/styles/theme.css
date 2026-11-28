@@ -1,0 +1,23 @@
+/* ライトとダークの配色（FR-033、憲章 VIII）。端末の設定（prefers-color-scheme）に従う。
+   文字と背景のコントラスト比は、両テーマとも 4.5:1 以上にしてある（WCAG の式で計算、2026-11-28）。
+   - ink / bg                ライト 18.3:1、ダーク 15.7:1
+   - mute / bg・panel・sel   ライト 6.7〜7.6:1、ダーク 6.2〜8.4:1
+   - accent / bg・sel        ライト 5.3〜5.9:1、ダーク 4.9〜6.7:1
+   - accent-ink / accent     ライト 5.9:1、ダーク 6.7:1（強調ボタンの文字）
+   - wood-ink / wood         ライト 9.1:1、ダーク 7.5:1（見出しの帯） */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #17130f);
+  --ink: light-dark(#18140f, #f2ece3);
+  --mute: light-dark(#5b5349, #b8ad9f);
+  --line: light-dark(#d4cabb, #4a4036);
+  --panel: light-dark(#faf6ef, #211b15);
+  --sel: light-dark(#fff0d6, #3a2b1c);
+  --wood: light-dark(#ecc98f, #5a3f22);
+  --wood-ink: light-dark(#3a2610, #f6dfb8);
+  --accent: light-dark(#c41d25, #ff6b70);
+  --accent-ink: light-dark(#ffffff, #17130f);
+  --warn-bg: light-dark(#fff4d1, #3d3110);
+  --ok: light-dark(#1f6b33, #7ed69a);
+  --focus: light-dark(#0b57d0, #a8c7fa);
+}

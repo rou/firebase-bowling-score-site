@@ -1,0 +1,69 @@
+/* 文字・余白・タップ領域（憲章 I、FR-034）。フォントは端末のもの（research.md の R8） */
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  /* ページ全体を横にずらさない（憲章 I） */
+  overflow-x: clip;
+}
+main { padding: 16px max(16px, env(safe-area-inset-left)) 32px; max-width: 1280px; margin: 0 auto; }
+
+h1 { font-size: 26px; line-height: 1.2; margin: 8px 0 12px; font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-size: 20px; line-height: 1.3; margin: 24px 0 10px; font-weight: 800; }
+h3 { font-size: 17px; margin: 16px 0 8px; }
+p { margin: 8px 0; }
+a { color: inherit; }
+small, .mute { color: var(--mute); }
+/* 本文は 16px 以上（憲章 I）。small もブラウザの初期値（13px 前後）にしない */
+small { font-size: 16px; }
+.mute { font-size: 16px; }
+
+/* ボタンと入力欄は 44×44px 以上 */
+button, .btn, input, select {
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+}
+.btn, button.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; padding: 0 14px;
+  border-radius: 10px; border: 1.5px solid currentColor;
+  background: transparent; color: inherit; cursor: pointer; text-decoration: none;
+}
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn-ghost { border-color: var(--line); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn:disabled, button:disabled { opacity: .35; cursor: not-allowed; }
+
+input, select {
+  width: 100%;
+  padding: 0 10px;
+  border: 1.5px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink);
+}
+/* WebKit の select は標準の見た目だと高さが 44px にならないので、見た目を外して ▼ を描く */
+select {
+  -webkit-appearance: none; appearance: none;
+  height: 44px; padding-right: 36px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+label { display: block; font-weight: 600; margin: 10px 0 4px; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stack > * + * { margin-top: 8px; }
+.card { border: 1.5px solid var(--line); border-radius: 12px; padding: 16px; background: var(--panel); }
+.note { color: var(--mute); }
+.error { color: var(--accent); font-weight: 700; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
