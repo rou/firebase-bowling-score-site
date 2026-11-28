@@ -33,7 +33,7 @@ clone した直後のリポジトリでも確かめるなら: `git clone . /tmp/
 なので、設定のファイルが無い clone で、変数を空にしてから動かす（`clean` は、`PATH` と `HOME` だけを残して動かす関数）。
 
 ```bash
-CHECK="$(mktemp -d)" && (                     # 確かめのためだけに新しく作る一時ディレクトリ
+if CHECK="$(mktemp -d)"; then (               # 確かめのためだけに新しく作る一時ディレクトリ
   git clone . "$CHECK/repo" && cd "$CHECK/repo" && npm ci || exit 1   # 準備に失敗したら、ここで止まる
   clean() { env -i PATH="$PATH" HOME="$HOME" "$@"; }
   CFG="VITE_FIREBASE_API_KEY=x VITE_FIREBASE_AUTH_DOMAIN=x VITE_FIREBASE_PROJECT_ID=my-app VITE_FIREBASE_APP_ID=x"
@@ -43,7 +43,7 @@ CHECK="$(mktemp -d)" && (                     # 確かめのためだけに新�
   clean sh -c "$CFG GCLOUD_PROJECT=other npm run build"; echo "exit=$?" # 止まり、デプロイ先と接続の設定が違うと出る
   clean sh -c "$CFG NODE_ENV=development npm run build"; echo "exit=$?" # 止まり、NODE_ENV を外すよう出る
   clean sh -c "$CFG npm run build"; echo "exit=$?"                      # 通る
-); rm -rf "$CHECK"                            # 消すのは、上で作った一時ディレクトリだけ
+); rm -rf "$CHECK"; fi                        # 消すのは、上で作った一時ディレクトリだけ
 ```
 
 `mktemp -d` が失敗したときは、何も動かさず、何も消さない。clone や `npm ci` が失敗したときは、ビルドを動かさずに
