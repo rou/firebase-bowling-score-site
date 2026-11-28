@@ -52,8 +52,9 @@ export default defineConfig({
       reuseExistingServer: true,
     },
     {
-      // Service Worker を確かめるための本番ビルド（T055）
-      command: 'npx vite build --outDir dist-e2e --emptyOutDir && npx vite preview --outDir dist-e2e --port 4174 --strictPort',
+      // Service Worker を確かめるための本番ビルド（T055）。Emulator につなぐテスト専用のビルドなので、
+      // --mode e2e にして、公開用のビルドの確かめ（vite.config.js の deployCheck、003 の R206）から外す
+      command: 'npx vite build --mode e2e --outDir dist-e2e --emptyOutDir && npx vite preview --outDir dist-e2e --port 4174 --strictPort',
       url: 'http://127.0.0.1:4174',
       env: testEnv,
       reuseExistingServer: true,

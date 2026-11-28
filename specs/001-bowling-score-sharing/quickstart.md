@@ -69,28 +69,13 @@ Emulator のポートは、Firestore が 8280（WebSocket は 9250）、Auth が
 
 ## 5. デプロイ（本番）
 
-### 準備（初回だけ）
+手順は [README の「自分の Firebase プロジェクトで動かす」](../../README.md#自分の-firebase-プロジェクトで動かす)にある。
+003 で、OSS としてだれでも自分のプロジェクトで動かせる形にした
+（[003 の spec.md](../003-own-firebase-project/spec.md)）。要点は次のとおり。
 
-1. Firebase コンソールでプロジェクトを作る（Spark プランのまま）。
-2. 「Authentication」で、ログイン方法の「匿名」を有効にする。
-3. 「Firestore Database」を作る（ロケーションは `asia-northeast1` など）。
-4. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを登録し、表示された設定の値を、ビルドのときの環境変数に入れる。
-   - `VITE_FIREBASE_API_KEY`
-   - `VITE_FIREBASE_AUTH_DOMAIN`
-   - `VITE_FIREBASE_PROJECT_ID`
-   - `VITE_FIREBASE_APP_ID`
-
-   Vite はプロジェクト直下の環境変数ファイル（`.env.production.local` など）も読む。このファイルは `.gitignore` で
-   除外されている。Firebase のウェブ用の設定値は公開されても問題のない値だが、プロジェクトごとの値なのでコミットしない。
-5. `.firebaserc` の `demo-bowling` を、作ったプロジェクトの ID に書き換える（`demo-` で始まる ID のままだと、
-   Emulator 専用になる）。
-
-### デプロイ
-
-```bash
-npm run build
-npx firebase login
-npx firebase deploy --only hosting,firestore:rules
-```
+- デプロイ先の指定（`.firebaserc`）はリポジトリで管理しない。`npx firebase use --add` で手元に作る。
+- 接続の設定の 4 項目は `.env.production.local` に書く（`.gitignore` 済み）。
+- `npx firebase deploy --only hosting,firestore:rules` が、`predeploy` で自動でビルドする。設定が欠けている、
+  開発用の設定が残っている、デプロイ先と食い違っている場合は、ビルドが止まる。
 
 デプロイは外に公開する操作なので、実行の前に確認する。

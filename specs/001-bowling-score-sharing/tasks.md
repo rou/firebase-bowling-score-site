@@ -348,7 +348,7 @@ description: "Task list for ボウリングスコア共有アプリ"
 - [ ] T072 `specs/001-bowling-score-sharing/quickstart.md` の手順を、上から順にすべて実行する。結果（通ったもの・失敗したもの）を記録する。本物の iPhone と iPad での確認（機内モードでの入力と同期、ライトとダークの両方での表示）も行う。SC-001（イベント作成から QR 表示まで 5 分以内）、SC-002（レーンの割り当て直しが 1 分以内）、SC-004（QR を読み取ってから 30 秒以内にスコア表が見える）は、手で時間を計って記録する
   - **状況（2026-11-28）**: 自動の部分（ユニット 118 件、ルール 63 件、画面 73 件、ライトとダークの両方）はすべて通った。本物の iPhone と iPad での確認と、SC-001・SC-002・SC-004 の時間の計測は未実施（手作業が必要）。
 - [ ] T073 デプロイの準備をする。Firebase プロジェクトの ID を `.firebaserc` に入れ、匿名認証と Firestore を有効にする手順を `specs/001-bowling-score-sharing/quickstart.md` に書く。`npx firebase deploy` は、利用者の確認を得てから実行する
-  - **状況（2026-11-28）**: 手順は quickstart.md の「5. デプロイ」に書いた。Firebase プロジェクトの ID が未定のため `.firebaserc` は `demo-bowling` のまま。匿名認証と Firestore の有効化、`firebase deploy` は利用者の作業・確認が必要。
+  - **状況（2026-11-28、003 で方針を変更）**: OSS として、だれでも自分のプロジェクトで動かす形にした（specs/003-own-firebase-project/）。`.firebaserc` はリポジトリで管理せず、`npx firebase use --add` で手元に作る。接続の設定は手元の `.env.production.local` に書く。手順は README の「自分の Firebase プロジェクトで動かす」。残りは、作者自身のプロジェクトの作成、匿名認証と Firestore の有効化、`firebase deploy`（利用者の作業・確認が必要）。
 
 ---
 

@@ -7,18 +7,12 @@ import {
   connectFirestoreEmulator,
 } from 'firebase/firestore';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
+import { firebaseConfigFrom, usesEmulator } from './firebase-config.js';
 
-const env = import.meta.env;
+// 本番の値は VITE_FIREBASE_* の環境変数で渡す。Emulator につなぐときは、つねに demo プロジェクトになる（003 の R203）。
+const config = firebaseConfigFrom(import.meta.env);
 
-// 本番の値は VITE_FIREBASE_* の環境変数で渡す。無いときは Emulator 用の demo プロジェクトになる。
-const config = {
-  apiKey: env.VITE_FIREBASE_API_KEY || 'demo-api-key',
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'demo-bowling.firebaseapp.com',
-  projectId: env.VITE_FIREBASE_PROJECT_ID || 'demo-bowling',
-  appId: env.VITE_FIREBASE_APP_ID || 'demo-app-id',
-};
-
-export const usingEmulator = env.DEV || env.VITE_USE_EMULATOR === '1';
+export const usingEmulator = usesEmulator(import.meta.env);
 
 export const app = initializeApp(config);
 

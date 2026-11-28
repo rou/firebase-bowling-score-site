@@ -4,7 +4,8 @@
 会場のスコアが手書きでも、点数の計算とランキングの集計をこのアプリが行います。
 
 > **開発の状況**: 機能はすべて実装し、自動のテスト（ユニット・セキュリティルール・画面）は通っています。
-> 本物のスマホとタブレットでの確認と、本番環境へのデプロイはまだです。
+> 本物のスマホとタブレットでの確認はまだです。だれでも自分の Firebase プロジェクトにデプロイして使えます
+> （[自分の Firebase プロジェクトで動かす](#自分の-firebase-プロジェクトで動かす)）。
 
 ## できること
 
@@ -54,7 +55,8 @@ Firebase の無料の Spark プランの範囲で動かします。
 
 - Node.js
 - Java 21 以上（Firebase Emulator を動かすため）
-- Firebase プロジェクト（Firestore と匿名認証を有効にしたもの。本番環境に出すときだけ必要）
+- Firebase のアカウントとプロジェクトは、開発とテストには要りません（Emulator の `demo-bowling` だけを使います）。
+  自分の環境に公開するときだけ必要です
 
 ### 準備
 
@@ -74,12 +76,80 @@ npm run test:e2e     # 画面のテスト（iPhone SE、iPad 縦、iPad 横、�
 npm run build        # dist/ にビルドする
 ```
 
-### デプロイ
+`npm run build` は公開用のビルドなので、自分のプロジェクトの接続の設定が無いと止まります（下の「2. デプロイする」）。
 
-Firebase プロジェクトの準備（匿名認証と Firestore の有効化、設定の値）は、
-[動作確認の手順](specs/001-bowling-score-sharing/quickstart.md)の「5. デプロイ」を参照してください。
+## 自分の Firebase プロジェクトで動かす
+
+このリポジトリには、特定の人のデプロイ先は入っていません。使う人がそれぞれ、自分の Firebase プロジェクトを用意して
+デプロイします。デプロイ先の指定（`.firebaserc`）と接続の設定（`.env.production.local`）は手元だけに置き、
+リポジトリの管理の対象から外してあります。
+
+### 1. Firebase プロジェクトを用意する（初回だけ）
+
+1. [Firebase コンソール](https://console.firebase.google.com/)でプロジェクトを作ります。プランは無料の Spark のままにします。
+2. 「Authentication」→「ログイン方法」で「匿名」を有効にします。
+3. 「Firestore Database」を作ります。ロケーションは `asia-northeast1`（東京）などを選びます。あとから変えられません。
+4. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを登録します。表示された値のうち 4 つを、
+   プロジェクトの直下の `.env.production.local` に書きます（雛形は `.env.example`）。
+
+   ```
+   VITE_FIREBASE_API_KEY=...
+   VITE_FIREBASE_AUTH_DOMAIN=<プロジェクトID>.firebaseapp.com
+   VITE_FIREBASE_PROJECT_ID=<プロジェクトID>
+   VITE_FIREBASE_APP_ID=...
+   ```
+
+   これらはブラウザに配られる値で、秘密ではありません。ただしプロジェクトごとの値なので、コミットしません。
+   `VITE_USE_EMULATOR` は書きません（書くと、公開用のビルドが止まります）。
+
+### 2. デプロイする
 
 ```bash
-npm run build
+npx firebase login
+npx firebase use --add          # 自分のプロジェクトを選び、別名（例: prod）を付ける。.firebaserc は手元だけに作られる
 npx firebase deploy --only hosting,firestore:rules
 ```
+
+`firebase deploy` は、公開の前に自動で `npm run build` を動かします（`firebase.json` の `predeploy`）。
+ビルドは、次の場合に理由を出して止まり、何も公開されません。
+
+- `.env.production.local` の 4 つの値のどれかが無い
+- `VITE_USE_EMULATOR=1` が残っている（`.env.local` に書いた場合も含む）
+- `VITE_FIREBASE_PROJECT_ID` が `demo-` で始まる（Emulator 専用の値のまま）
+- デプロイ先のプロジェクトと `VITE_FIREBASE_PROJECT_ID` が違う
+
+デプロイ先を指定しないまま `firebase deploy` を動かすと、どこにも公開されずに止まります。
+
+### 3. 公開されたことを確かめる
+
+表示された `https://<プロジェクトID>.web.app` を開き、イベントを作ります。参加用の URL を別の端末で開き、
+投球を入力すると数秒で反映されることを確かめます。
+
+### プロジェクトを複数使い分ける
+
+試し用と本番用など、プロジェクトを複数持つときは、`npx firebase use --add` でそれぞれに別名を付けます。
+切り替えるときは、次の 2 つを行います。
+
+1. `npx firebase use <別名>` を実行する（または `npx firebase deploy -P <別名> ...` で指定する）
+2. `.env.production.local` を、そのプロジェクトの値に書き換える
+
+2 を忘れると、デプロイ先と接続の設定が違うので、ビルドが止まります。
+
+### 以前から clone している人へ
+
+`.firebaserc` は、以前はリポジトリで管理していました（中身は Emulator 用の `demo-bowling` だけ）。
+この変更を取り込むと手元の `.firebaserc` は消えますが、開発とテストには要りません。手で書き足していた場合は、
+取り込みが止まります。そのときは、退かしてから取り込み、元に戻すか `npx firebase use --add` で指定し直してください。
+
+```bash
+mv .firebaserc .firebaserc.bak && git pull && mv .firebaserc.bak .firebaserc
+```
+
+## ライセンス
+
+[MIT License](LICENSE)（Copyright (c) 2026 rou）。
+
+公開用のビルド（`dist/`）には、依存ライブラリが含まれます（Firebase SDK は Apache-2.0、`qrcode-generator` は MIT など）。
+その著作権とライセンスの表示は、ビルドで `dist/third-party-licenses.md` と、JavaScript の中の `@license` コメントに残します。
+Apache-2.0 の全文は `dist/licenses/Apache-2.0.txt` に入ります（元は `public/licenses/Apache-2.0.txt`）。
+自分の環境に公開するときも、これらを消さないでください。
