@@ -33,17 +33,21 @@ clone した直後のリポジトリでも確かめるなら: `git clone . /tmp/
 なので、設定のファイルが無い clone で、変数を空にしてから動かす（`clean` は、`PATH` と `HOME` だけを残して動かす関数）。
 
 ```bash
-git clone . /tmp/bowling-check && cd /tmp/bowling-check && npm ci
-clean() { env -i PATH="$PATH" HOME="$HOME" "$@"; }
-CFG="VITE_FIREBASE_API_KEY=x VITE_FIREBASE_AUTH_DOMAIN=x VITE_FIREBASE_PROJECT_ID=my-app VITE_FIREBASE_APP_ID=x"
+CHECK="$(mktemp -d)" && (                     # 確かめのためだけに新しく作る一時ディレクトリ
+  git clone . "$CHECK/repo" && cd "$CHECK/repo" && npm ci || exit 1   # 準備に失敗したら、ここで止まる
+  clean() { env -i PATH="$PATH" HOME="$HOME" "$@"; }
+  CFG="VITE_FIREBASE_API_KEY=x VITE_FIREBASE_AUTH_DOMAIN=x VITE_FIREBASE_PROJECT_ID=my-app VITE_FIREBASE_APP_ID=x"
 
-clean npm run build; echo "exit=$?"                                   # 止まり、足りない 4 項目の名前が出る
-clean VITE_USE_EMULATOR=1 npm run build; echo "exit=$?"               # 止まり、開発用の設定を外すよう出る
-clean sh -c "$CFG GCLOUD_PROJECT=other npm run build"; echo "exit=$?" # 止まり、デプロイ先と接続の設定が違うと出る
-clean sh -c "$CFG NODE_ENV=development npm run build"; echo "exit=$?" # 止まり、NODE_ENV を外すよう出る
-clean sh -c "$CFG npm run build"; echo "exit=$?"                      # 通る
-cd - && rm -rf /tmp/bowling-check
+  clean npm run build; echo "exit=$?"                                   # 止まり、足りない 4 項目の名前が出る
+  clean VITE_USE_EMULATOR=1 npm run build; echo "exit=$?"               # 止まり、開発用の設定を外すよう出る
+  clean sh -c "$CFG GCLOUD_PROJECT=other npm run build"; echo "exit=$?" # 止まり、デプロイ先と接続の設定が違うと出る
+  clean sh -c "$CFG NODE_ENV=development npm run build"; echo "exit=$?" # 止まり、NODE_ENV を外すよう出る
+  clean sh -c "$CFG npm run build"; echo "exit=$?"                      # 通る
+); rm -rf "$CHECK"                            # 消すのは、上で作った一時ディレクトリだけ
 ```
+
+`mktemp -d` が失敗したときは、何も動かさず、何も消さない。clone や `npm ci` が失敗したときは、ビルドを動かさずに
+一時ディレクトリを消して終わる。
 
 **期待する結果**: 止まった 4 つでは、終了コードが 0 以外になり、`dist/` が作られない（作る前に止まる）。最後の 1 つは 0 になる。
 
