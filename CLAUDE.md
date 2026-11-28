@@ -8,9 +8,11 @@
 点数の計算と集計をこのアプリで行う。入力はレーンに置いた端末で行い、閲覧は各自のスマホで行う。
 
 **現在の状態**: `specs/001-bowling-score-sharing/` と `specs/002-connection-wait-feedback/`（通信できないときに
-幹事の操作が止まったままになる不具合の修正）を実装済み。自動のテストはすべて通る。
-残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（本番のプロジェクトの準備と
-デプロイ）と、002 の tasks.md の T016（手での確認）。新しい作業は `main` から機能ごとのブランチを切って行う。
+幹事の操作が止まったままになる不具合の修正）を実装済み。`specs/003-own-firebase-project/`（OSS として、だれでも
+自分の Firebase プロジェクトで動かせるようにする）も実装済み。自動のテストはすべて通る。
+残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（作者の本番のプロジェクトの
+準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）と、002 の tasks.md の T016（手での確認）。
+新しい作業は `main` から機能ごとのブランチを切って行う。
 
 ## まず読むもの
 
@@ -44,6 +46,9 @@
   （research.md の R1・R2）。
 - **UI フレームワークは使わない**: 素の JavaScript と ES Modules で書く。実行時の依存は `firebase` と QR コードの
   ライブラリだけ。新しい依存を入れる前に利用者に確かめ、理由を plan.md に書く。
+- **ライセンス**: リポジトリは MIT（`LICENSE`、Copyright (c) 2026 rou）。実行時の依存を足すときは、MIT と両立する
+  ライセンス（MIT・Apache-2.0・BSD・ISC など）か確かめる。公開する成果物には、依存の著作権の表示を残す
+  （`vite.config.js` の `build.license` と `comments.legal`、`public/licenses/Apache-2.0.txt`。003 の FR-212）。
 - **無料の Spark プランで動かす**: Cloud Functions などの有料機能は使わない。読み書きの回数を増やす変更では、
   research.md の R15 の見込みを更新する。
 - **安全性**: 書き込みには匿名認証が必要。セキュリティルールは型・長さ・範囲・書き込み期限（`writableUntil`）を
@@ -84,8 +89,15 @@ npm run dev          # 開発サーバー（http://127.0.0.1:5173、Emulator に
 npm run test:unit    # スコア計算などのユニットテスト（Vitest）
 npm run test:rules   # セキュリティルールのテスト（Firebase Emulator）
 npm run test:e2e     # 画面のテスト（Playwright: iPhone SE、iPad 縦、iPad 横、幅 360px・768px）
-npm run build
+npm run build        # 公開用のビルド。接続の設定が欠けている・VITE_USE_EMULATOR=1・demo- の ID・デプロイ先と食い違う・NODE_ENV=development、なら止まる
 ```
+
+- デプロイ先の指定（`.firebaserc`）はリポジトリで管理しない（003 の R201）。使う人が `npx firebase use --add` で手元に作る。
+  本番のプロジェクト ID や接続の設定の値を、リポジトリのファイルに書かない。
+- `npx firebase deploy` は、`firebase.json` の `predeploy` で `npm run build` を動かす。確かめは `scripts/deploy-check.js`
+  と `vite.config.js` の `deployCheck`（003 の R204・R205）。画面のテストのビルドは `--mode e2e` で、確かめの対象外（R206）。
+- Emulator につなぐとき（開発サーバーと `VITE_USE_EMULATOR=1`）は、`src/firebase-config.js` が手元の `.env` の値を見ずに
+  demo の値を使う（R203）。
 
 - 完了と報告する前に、`test:unit` と `test:rules` を通す。画面に関わる変更では `test:e2e` も通す。
 - **`firebase deploy` は外に公開する操作なので、必ず利用者に確かめてから実行する。**
@@ -93,7 +105,9 @@ npm run build
 - 画面のテストは `firebase emulators:exec` の中で動かす。Playwright の `webServer` で Emulator を立てると、
   Java のプロセスが残ってポートがふさがることがあった。一部のファイルだけ動かすときは
   `npx firebase emulators:exec --only firestore,auth --project demo-bowling "npx playwright test <名前> --project=iphone-se"`。
-- テストで使う Firebase のプロジェクト ID は `demo-bowling`（Emulator 専用）。本番の値は `VITE_FIREBASE_*` の環境変数で渡す。
+- テストで使う Firebase のプロジェクト ID は `demo-bowling`（Emulator 専用）。`.firebaserc` に頼らないよう、`emulators`・
+  `test:rules`・`test:e2e` のスクリプトは `--project demo-bowling` を明示している。本番の値は `VITE_FIREBASE_*` で渡す
+  （手元の `.env.production.local`）。
 - 画面のテストのアプリは、開発用とは別のポート（開発サーバー 5174、本番ビルド 4174、ビルドの出力は `dist-e2e`）で
   `playwright.config.js` が起動し、demo の値を環境変数で渡す。環境のファイルに本番の値があっても、テストの準備と同じ
   `demo-bowling` につながる（002 の R111）。`npm run dev` を動かしたままでもテストできる。

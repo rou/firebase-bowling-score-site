@@ -11,7 +11,8 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
-# firebase
+# firebase（.firebaserc はデプロイ先の指定。使う人ごとに手元だけに置く。003 の R201）
+.firebaserc
 .firebase/
 *-debug.log
 firebase-debug.*.log
