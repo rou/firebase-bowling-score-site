@@ -66,7 +66,7 @@ CodeRabbit の公式の文書（設定の項目の一覧、設定ファイルの
   （[quickstart.md](./quickstart.md)）。フォークからの PR は、その PR の base commit の設定を読む。したがって効くのは、base commit に設定が含まれたあと
   （`main` に向けた PR なら、`main` にマージしてから作った、または更新した PR。`main` 以外に向けた PR なら、そのブランチにも
   設定を取り込んだあと）。spec の Edge Cases の「設定がいつから効くか」と
-  User Story の Given（「設定がその PR のブランチに入っている」）は、これに合わせてある。
+  User Story の Given（「その PR に設定が効く状態にある」）は、これに合わせてある。
 
 ## R308: 手で頼む操作は残る
 
