@@ -42,6 +42,17 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
   `feature.json` を読むので、質問を待つ間に同じ作業ツリーで別の speckit が `feature.json` を書き換えると、別の機能を
   変えてしまう。Bash の呼び出しの間で環境変数は引き継がれないので、毎回付ける。
 - 失敗したコマンドを成功と偽らない。数回直して駄目なら止めて、試したことと仮説を報告し、通知する。
+- **Issue の Status の更新**（008）: 変えるのは Issue そのものの Status（GitHub の Issue statuses）だけで、GitHub Projects は
+  扱わない。利用者が `/spec-loop` を起動したことを、渡した各 Issue の Status を In progress にすることの承認とみなす。
+  - 読み書きと判定は、共有のスクリプト `node .claude/skills/spec-loop/issue-status.mjs <N> "<目標>"` だけで行う
+    （`/impl-loop` も同じものを使う）。ID を手順や記録に書かない。毎回、名前と番号から引く。
+  - 出力は 1 行の JSON（`result` は `changed`・`skipped`・`failed`）。**`result` が何でもループを続ける**。Status のために
+    質問も通知も足さない。やり直さない。
+  - 記録は、その段の `loop-log.md` のブロックに、Issue ごとに 1 行:
+    `changed` なら `- Status: #N <from> → <to>`、それ以外は `- Status: #N 飛ばした（<message>）`。
+    `hint` があれば（権限が足りないとき。足す手順が入っている）、同じ行に続けて書く。同じ内容を最後の報告にも出す。
+  - ループが打ち切り・失敗で終わっても、変えた Status は戻さない。Done など閉じた Issue の Status は付けない
+    （Issue が閉じたときに GitHub が付ける）。
 
 ## 手順
 
@@ -60,6 +71,7 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
      `plan.md`・`data-model.md`・`contracts/`・`research.md` が変わったら 5（checklist）から、`tasks.md` が変わったら 7（analyze）から。
      `checklists/` の項目の文が変わったら、その項目は記録の判定を使い回さずに判定し直し、`[x]` を付ける前に利用者に
      確かめる（通知する。記録の判定は変わる前の文に対するものなので）。チェックリストの判定の使い回しと、利用者が外した `[x]` の扱いは、5 の 2 の 5 に従う。
+   - Issue の Status は変えない（ブランチを切った節目は、もう過ぎているため。4 の最後の手順も飛ばす）。
    - 3・4 を飛ばし、`loop-log.md` を読んで、終わった段を飛ばして続ける。`loop-log.md` に specify の終わりの記録が無い
      （specify の途中で止まった）とき: `FEATURE_DIR/spec.md` が無ければ specify をやり直す。**あれば specify を呼ばない**
      （`speckit-specify` は `spec.md` をテンプレートで書き直すので、途中の内容や利用者の変更が消える）。中身を見せて、
@@ -70,6 +82,9 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
    `FEATURE_DIR` は `specs/<ブランチ名>` に決め、specify を呼ぶ前に `FEATURE_DIR/loop-log.md` を作って、最初のブロックに
    Issue 番号・ブランチ・`FEATURE_DIR`・「specify 開始」を書く（specify の途中で止まっても、2 で再開できるように）。
    `SPECIFY_FEATURE_DIRECTORY` に前の機能の値が残っていないかは、共通の決まりの「機能のディレクトリ」に従って確かめる。
+   `loop-log.md` を作ったら、specify を呼ぶ前に、渡した各 Issue について
+   `node .claude/skills/spec-loop/issue-status.mjs <N> "In progress"` を動かし、結果を最初のブロックに書く（共通の決まりの
+   「Issue の Status の更新」の形）。1 つが `failed` でも、ほかの Issue も動かす。
 5. TaskList（またはアプリの計画の一覧）に、下の 2〜8 の段を並べる。
 
 ### 2. specify
@@ -192,3 +207,5 @@ GitHub Issue #<N>「<タイトル>」に対応してください。
    チェックリストについては、全項目を並べず、次を載せる: ファイルごとの承認した件数／全件数、spec.md / plan.md を
    直して満たした項目（番号・根拠・直した所。無ければ「無し」）、利用者に聞いた項目と答え（あれば）、全項目の判定がある
    `loop-log.md` のブロック（「<日付> checklist」）。
+   Issue の Status については、1 の 4 の結果（Issue ごとに、変えた前後の値、または飛ばした理由と `hint`）を載せる。
+   打ち切り・失敗で終わるときも同じく載せ、Status は戻していないことを書く。

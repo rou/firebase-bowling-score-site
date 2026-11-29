@@ -13,11 +13,13 @@
 日本語のレビューを自動で付ける。設定は `.coderabbit.yaml`）も実装済み。`specs/005-auth-config-error/`（匿名認証が設定の誤りで
 失敗したとき、やり直し続けず、状態の帯に理由を出す。Issue #4）も実装済み。`specs/006-checklist-auto-approve/`（spec-loop のカスタムのチェックリストを、エージェントの判定で
 `[x]` にする。Issue #9）も実装済み。`specs/007-compact-header/`（上部のナビゲーションを 2 つにし、「幹事」「参加用 QR」をフッターへ、
-ゲームの切り替えを番号だけに。Issue #13）も実装済み。自動のテストはすべて通る。
+ゲームの切り替えを番号だけに。Issue #13）も実装済み。`specs/008-project-status-sync/`（loop 系のスキルが、節目ごとに Issue そのものの
+Status を In progress・In review に進める。Issue #8）も実装済み。自動のテストはすべて通る。
 残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（作者の本番のプロジェクトの
 準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）、002 の tasks.md の T016（手での確認）と、
 004 の tasks.md の T005・T006・T008（PR での確認）と、005 の tasks.md の T019（帯の見た目の手での確認）と、
-006 の tasks.md の T013（次の spec-loop と impl-loop での確認）と、007 の tasks.md の T020（手での確認）。
+006 の tasks.md の T013（次の spec-loop と impl-loop での確認）と、007 の tasks.md の T020（手での確認）と、008 の tasks.md の
+T019・T020（次の spec-loop と impl-loop での確認）。
 005 の T016（本番の識別の失敗）は、匿名ログインを有効にして直した（原因は research.md の R408）。
 新しい作業は `main` から機能ごとのブランチを切って行う。
 
@@ -42,8 +44,10 @@
   - `/spec-loop <Issue 番号>`: `main` からブランチを切り、specify → clarify → plan → checklist → tasks → analyze。
     clarify と analyze は High 0 件・Medium 1 件以下まで繰り返す。質問は毎回利用者に聞く。カスタムのチェックリストは、
     エージェントが照合して `[x]` にする（起動を承認の委任とみなす。判定と根拠は `loop-log.md`）。push はしない。
+    ブランチを切ったら、Issue そのものの Status を In progress にする（`.claude/skills/spec-loop/issue-status.mjs`。変えられなくても続ける）。
   - `/impl-loop`: implement → converge（同じ基準まで）→ DRAFT の PR → CodeRabbit のレビューと対応を未対応 0 件まで
     （最大 5 往復）。PR を Ready にする・マージ・デプロイはしない。
+    DRAFT の PR を新しく作ったら、Issue の Status を In review にする（同じスクリプト）。終わりの結果は `loop-log.md` に書かず、PR のコメントに書く。
 - 仕様や計画を変えるときは、spec.md・plan.md・tasks.md・data-model.md の食い違いを残さない。
   変えたあとは `/speckit-analyze` で確かめる。
 - 憲章を変えるときは `/speckit-constitution` を使う。バージョン、改定履歴、Sync Impact Report を更新する。
