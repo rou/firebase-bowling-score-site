@@ -51,13 +51,18 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
      後のコミットに含めてよいかを聞く（通知する）。
    - 取り込んだ利用者の変更があれば、それに頼る段を終わっていてもやり直す: `spec.md` が変わったら 3（clarify）から、
      `plan.md`・`data-model.md`・`contracts/` が変わったら 5（checklist）から、`tasks.md` が変わったら 7（analyze）から。
-   - 3・4 を飛ばし、`loop-log.md` を読んで、終わった段を飛ばして続ける。`loop-log.md` に specify の終わりの記録が無ければ
-     （specify の途中で止まった）、`FEATURE_DIR/spec.md` の有無と中身を見て、無いか途中なら specify をやり直す。
+   - 3・4 を飛ばし、`loop-log.md` を読んで、終わった段を飛ばして続ける。`loop-log.md` に specify の終わりの記録が無い
+     （specify の途中で止まった）とき: `FEATURE_DIR/spec.md` が無ければ specify をやり直す。**あれば specify を呼ばない**
+     （`speckit-specify` は `spec.md` をテンプレートで書き直すので、途中の内容や利用者の変更が消える）。中身を見せて、
+     足りない所を直して 3（clarify）から続けるか、どうするかを利用者に聞く（通知する）。
 3. `git status --porcelain` が空でなければ止める（利用者の変更を混ぜない）。
 4. `git switch main && git pull --ff-only` のあと、`specs/` の最大の番号 + 1 を 3 桁にし、Issue から短い英語の名前を作って
    `NNN-<short-name>` のブランチを切る（既存の `004-coderabbit-review` と同じ形）。
    `FEATURE_DIR` は `specs/<ブランチ名>` に決め、specify を呼ぶ前に `FEATURE_DIR/loop-log.md` を作って、最初のブロックに
    Issue 番号・ブランチ・`FEATURE_DIR`・「specify 開始」を書く（specify の途中で止まっても、2 で再開できるように）。
+   環境変数 `SPECIFY_FEATURE_DIRECTORY` に前の機能の値が残っていれば（`feature.json` より優先され、`feature.json` も
+   書き換える）、`unset SPECIFY_FEATURE_DIRECTORY` で解除するか、`FEATURE_DIR` に合わせる。Bash の呼び出しの間で
+   環境変数は引き継がれないので、speckit のスクリプトを動かす呼び出しごとに、値が `FEATURE_DIR` か空であることを確かめる。
 5. TaskList（またはアプリの計画の一覧）に、下の 2〜8 の段を並べる。
 
 ### 2. specify
