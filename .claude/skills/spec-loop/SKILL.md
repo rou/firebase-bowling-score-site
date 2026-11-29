@@ -44,19 +44,27 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
    記録の Issue 番号が同じで、記録のブランチが今のブランチと同じものを探す（ディレクトリ名はブランチ名と違ってよい。
    `loop-log.md` の最初のブロックには、Issue 番号・ブランチ・`FEATURE_DIR` を必ず書く）。見つかれば再開として扱う:
    - その `FEATURE_DIR` を `.specify/feature.json` の `feature_directory` に書く（specify を飛ばすので、後の speckit が
-     別の機能を見ないように）。
+     別の機能を見ないように）。環境変数 `SPECIFY_FEATURE_DIRECTORY` が設定されていれば（`feature.json` より優先される）、
+     その値を `FEATURE_DIR` に合わせるか、解除する。
    - `git status --porcelain` に差分があれば、`loop-log.md` の記録と照らして、このスキルが作った成果物か、利用者が
      中断中に変えたものかを分ける。`FEATURE_DIR` の外の変更や、記録に無い変更があれば、一覧を見せて、取り込んで
      後のコミットに含めてよいかを聞く（通知する）。
-   - 3・4 を飛ばし、`loop-log.md` を読んで、終わった段を飛ばして続ける。
+   - 取り込んだ利用者の変更があれば、それに頼る段を終わっていてもやり直す: `spec.md` が変わったら 3（clarify）から、
+     `plan.md`・`data-model.md`・`contracts/` が変わったら 5（checklist）から、`tasks.md` が変わったら 7（analyze）から。
+   - 3・4 を飛ばし、`loop-log.md` を読んで、終わった段を飛ばして続ける。`loop-log.md` に specify の終わりの記録が無ければ
+     （specify の途中で止まった）、`FEATURE_DIR/spec.md` の有無と中身を見て、無いか途中なら specify をやり直す。
 3. `git status --porcelain` が空でなければ止める（利用者の変更を混ぜない）。
 4. `git switch main && git pull --ff-only` のあと、`specs/` の最大の番号 + 1 を 3 桁にし、Issue から短い英語の名前を作って
    `NNN-<short-name>` のブランチを切る（既存の `004-coderabbit-review` と同じ形）。
+   `FEATURE_DIR` は `specs/<ブランチ名>` に決め、specify を呼ぶ前に `FEATURE_DIR/loop-log.md` を作って、最初のブロックに
+   Issue 番号・ブランチ・`FEATURE_DIR`・「specify 開始」を書く（specify の途中で止まっても、2 で再開できるように）。
 5. TaskList（またはアプリの計画の一覧）に、下の 2〜8 の段を並べる。
 
 ### 2. specify
 
-`speckit-specify` に、次の形で渡す（004 の spec.md の Input と同じ書き方）:
+`speckit-specify` に、次の形で渡す（004 の spec.md の Input と同じ書き方）。ディレクトリが 1 で決めたものになるよう、
+`SPECIFY_FEATURE_DIRECTORY` に `FEATURE_DIR` を指定したことを入力の最後に書き添える（`speckit-specify` は、利用者が
+指定したこの値をそのまま使う）:
 
 ```
 GitHub Issue #<N>「<タイトル>」に対応してください。
@@ -66,8 +74,7 @@ GitHub Issue #<N>「<タイトル>」に対応してください。
 <コメント（あれば、書いた人と一緒に）>
 ```
 
-できた `FEATURE_DIR`（`.specify/feature.json`）を以降で使う。`loop-log.md` を作り、最初のブロックに Issue 番号・
-ブランチ・`FEATURE_DIR` を書く（再開のときに探すため。ディレクトリ名とブランチ名は違うことがある）。
+終わったら、`.specify/feature.json` が `FEATURE_DIR` を指していることを確かめ、`loop-log.md` に「specify 終わり」を書く。
 
 ### 3. clarify ループ（最大 3 周）
 
@@ -90,8 +97,9 @@ GitHub Issue #<N>「<タイトル>」に対応してください。
 2. カスタムのチェックリストの `[x]` は「レビューする人（利用者）が要件の質を認めた」という意味で、エージェントは
    評価を手伝うだけ（`speckit-checklist` の決まり）。そこで:
    1. 各項目を spec.md・plan.md と照らし、満たさない項目は spec.md / plan.md を直す（利用者の判断が要るものは聞く）。
-   2. 項目ごとに「満たす/満たさない」と根拠（spec の節など）を一覧にして、通知してから AskUserQuestion で 1 回にまとめて
-      承認を求める（multiSelect で、承認する項目を選んでもらう）。
+   2. 項目ごとに「満たす/満たさない」と根拠（spec の節など）を一覧にして見せ、通知してから AskUserQuestion で承認を求める。
+      AskUserQuestion は 1 回に 4 問・1 問に 4 つの選択肢までなので、項目を 4 つずつの問い（multiSelect で、承認する項目を
+      選んでもらう）に分け、4 問を超えるときは何回かに分けて聞く。全項目の結果がそろうまで続ける。
    3. 利用者が承認した項目だけを `[x]` にし、結果を `loop-log.md` に書く。承認されなかった項目は、利用者の言うことに
       沿って直し、もう一度承認を求める。自分の判断だけで `[x]` にしない。
    （`speckit-implement` は未チェックがあると止まるので、ここで片付けておく。）
