@@ -83,3 +83,6 @@
 - 決めたこと: 凡例の絵と `-` は、マスと同じ --accent（contracts M5 を直した）
 - 結果: test:unit 226 passed、test:rules 63 passed、test:e2e 226 passed・1 failed・2 skipped（ipad-portrait の input-lane でキーボードの `/` が 1 回効かなかった。同じテストを ipad-portrait で 5 回くり返して 15 passed。たまたま落ちたとみなす）
 - 手での確認の残り: T023（quickstart.md の手での確認 1〜5。幅 360px・iPhone SE、ライトとダーク）
+
+## 2026-11-30 impl-loop: converge 1 周目
+- converged。CRITICAL 0・HIGH 0・MEDIUM 0・LOW 1（F1 unrequested: playwright.config.js の layoutSpecs に mark-icons を足した。plan の Source Code に無いが、T018 の「全端末で動かす」に要る）。tasks.md は変えない
