@@ -60,7 +60,8 @@ CodeRabbit の公式の文書（設定の項目の一覧、設定ファイルの
   フォークからの PR や、信頼できない作者の PR は、PR の base commit（向け先のブランチの、PR のもとになったコミット）の設定を使う。文書に「`.coderabbit.yaml` を足したり変えたりする
   信頼できる PR は、マージ前にその変更でレビューされる」とある。
 - 読み込み元を Default branch や Custom にすると、指定したブランチの最新のコミットのファイルを使う。このリポジトリは
-  Auto のままにする前提とする（contracts/coderabbit-config.md）。
+  Auto のままにする前提とする（contracts/coderabbit-config.md）。Default branch でも、信頼できる作者の PR が設定ファイルを
+  変えていて、その変更を使う許可（既定で有効）がオンなら、PR の側のファイルを使う。
 - **Consequence**: この機能の PR そのものが、新しい設定でレビューされる。SC-001・SC-002 は、この PR で最初に確かめられる
   （[quickstart.md](./quickstart.md)）。フォークからの PR は、その PR の base commit の設定を読む。したがって効くのは、base commit に設定が含まれたあと
   （`main` に向けた PR なら、`main` にマージしてから作った、または更新した PR。`main` 以外に向けた PR なら、そのブランチにも
