@@ -88,3 +88,12 @@
 
 - clarify 1 周（H0/M0）、analyze 2 周（最終 C0/H0/M0/L2）。review.md 20/20、requirements.md 16/16。
 - 次の一手: `/impl-loop`
+
+## 2026-11-29 implement（impl-loop）
+
+- T001〜T014 を終えた。変える前: unit 214・rules 63・e2e 152 通過（2 スキップ）。
+- テストを先に書いて失敗を確かめた: `tests/unit/dom-children.test.js` は 9 件失敗（関数が無い）。`tests/e2e/no-null-text.spec.js` は 5 件失敗（幹事画面の 3 通り・描き直し・レーンを選ぶ画面）。
+- 実装の段でわかったこと: 入力画面のレーンを選ぶ画面（`renderPicker`）でも、見つからないレーンの案内の場所に `null` が渡り、「null」が出ていた。spec.md の背景と US2、tasks.md の T006 に書いた（FR-804 の置き換えで直る範囲）。
+- `src/ui/dom.js` に `childList()`・`setChildren()` を足し、`replaceChildren(` の 15 か所を置き換えた。CLAUDE.md に決まりを足した。
+- 変えたあと: unit 223・rules 63・e2e 182 通過（2 スキップ）。
+- 手での確認の残り: T015（quickstart.md の「手での確認」の 1〜4）。

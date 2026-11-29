@@ -1,8 +1,11 @@
 // 小さな DOM のヘルパー。UI フレームワークは使わない（憲章 V）。
+// 子の決まり（childList）は、要素を作る el() と、中身を入れ替える setChildren() で同じ。
+// 中身を入れ替えるときは replaceChildren を直接呼ばず、setChildren を使う（null が「null」の文字にならないように。009）。
 
 /**
  * 要素を作る。属性の on* は addEventListener、それ以外は setAttribute（false / null は付けない）。
- * 子は文字列・数値・要素・配列・null を受け付ける。文字列はテキストとして入るので、HTML として解釈されない。
+ * 子は文字列・数値・要素・配列・null を受け付ける（決まりは childList と同じ）。文字列はテキストとして入るので、
+ * HTML として解釈されない。
  * @param {string} tag
  * @param {Record<string, any>} [attrs]
  * @param {...any} children
@@ -18,17 +21,39 @@ export function el(tag, attrs = {}, ...children) {
     else if (k === 'dataset') Object.assign(node.dataset, v);
     else node.setAttribute(k, v === true ? '' : String(v));
   }
-  append(node, children);
+  node.append(...childList(children));
   return node;
 }
 
-function append(node, children) {
-  for (const c of children) {
-    if (c === null || c === undefined || c === false) continue;
-    if (Array.isArray(c)) append(node, c);
-    else if (c instanceof Node) node.append(c);
-    else node.append(document.createTextNode(String(c)));
-  }
+/**
+ * 子の並びを、入れる順の要素か文字列の配列に整える（contracts/dom-children.md）。
+ * null・undefined・false は飛ばす。配列は中を同じ決まりで、その場に順に入れる。オブジェクト（要素）はそのまま、
+ * それ以外は String(c) にする（0 と '' は飛ばさない）。DOM に頼らない。
+ * @param {any[]} children
+ * @returns {Array<Node | string>}
+ */
+export function childList(children) {
+  const out = [];
+  const walk = (list) => {
+    for (const c of list) {
+      if (c === null || c === undefined || c === false) continue;
+      if (Array.isArray(c)) walk(c);
+      else if (typeof c === 'object') out.push(c);
+      else out.push(String(c));
+    }
+  };
+  walk(children);
+  return out;
+}
+
+/**
+ * 要素の中身を、el() の子と同じ決まりで入れ替える。前の中身はすべて消える。
+ * 文字列は DOM がテキストとして入れる（HTML として解釈しない）。
+ * @param {{ replaceChildren: (...nodes: Array<Node | string>) => void }} node
+ * @param {...any} children
+ */
+export function setChildren(node, ...children) {
+  node.replaceChildren(...childList(children));
 }
 
 /** 確認のダイアログ（FR-009） */

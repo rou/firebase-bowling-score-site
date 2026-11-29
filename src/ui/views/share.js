@@ -1,5 +1,5 @@
 // 参加画面: 閲覧用 URL の QR コードと URL（FR-008）。
-import { el } from '../dom.js';
+import { el, setChildren } from '../dom.js';
 import { getEventStore } from '../../data/event-store.js';
 import { pageHeader, loadingOrMissing } from '../components/page.js';
 import { qrCode } from '../components/qr.js';
@@ -45,8 +45,8 @@ export function shareView(root, route) {
   const status = el('div');
   root.append(head, status, body);
   return store.subscribe((state) => {
-    head.replaceChildren(pageHeader(state, 'share'));
+    setChildren(head, pageHeader(state, 'share'));
     const m = loadingOrMissing(state);
-    status.replaceChildren(...(m && state.eventMissing ? [m] : []));
+    setChildren(status, m && state.eventMissing ? m : null);
   });
 }
