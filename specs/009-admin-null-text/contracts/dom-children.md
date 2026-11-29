@@ -16,13 +16,14 @@
 
 ## `setChildren(node, ...children) → void`
 
-- `node.replaceChildren(...childList(children))` と同じ。前の中身はすべて消え、整えた並びに入れ替わる。
+- `node.replaceChildren(...childList(children))` と同じ。渡すのは画面の欄など数個の子で、名簿の行のような長い並びは `el()` の子として渡す。前の中身はすべて消え、整えた並びに入れ替わる。
 - 文字は DOM が `Text` として入れる（HTML として解釈しない）。
 - 子が無い（またはすべて飛ばされた）ときは、中身が空になる。
 
 ## `el(tag, attrs, ...children)`
 
-- 属性の扱いは変えない。子は `node.append(...childList(children))` で入れる（これまでの `append()` と同じ結果）。
+- 属性の扱いは変えない。子は `childList(children)` の順に 1 つずつ `node.append(c)` で入れる（これまでの `append()` と同じ結果。
+  子が多くても、引数の数の上限にかからない。PR #17 のレビュー）。
 
 ## 使う所（FR-804）
 

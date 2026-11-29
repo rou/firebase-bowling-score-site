@@ -19,7 +19,8 @@
     中に入っている順に平らにする。`typeof c === 'object'` のもの（要素）はそのまま、それ以外は `String(c)` にする
     （`0` と `''` は飛ばさない）。DOM の `Node` に頼らない（`Node` の無い Node.js でも動く）。
   - `setChildren(node, ...children)`: `node.replaceChildren(...childList(children))`。
-  - `el()` の子は、`node.append(...childList(children))` で入れる（今の `append()` を置き換え、決まりを 1 か所にする）。
+  - `el()` の子は、`childList(children)` の順に 1 つずつ `node.append(c)` で入れる（今の `append()` を置き換え、決まりを 1 か所にする。
+    引数に広げないのは、子が多いときに引数の数の上限にかからないようにするため。PR #17 のレビュー）。
 - **Rationale**: 文字列は `append`・`replaceChildren` が `Text` にするので、`document.createTextNode(String(c))` と同じく
   HTML として解釈されない。`el()` の決まりと入れ替えの決まりが同じ関数を通るので、食い違わない（FR-803）。
   `instanceof Node` を `typeof === 'object'` にしても、子として渡すのは要素・文字・数・配列・`null` だけなので、ふるまいは変わらない。

@@ -21,7 +21,8 @@ export function el(tag, attrs = {}, ...children) {
     else if (k === 'dataset') Object.assign(node.dataset, v);
     else node.setAttribute(k, v === true ? '' : String(v));
   }
-  node.append(...childList(children));
+  // 子が多くても引数の数の上限にかからないよう、1 つずつ入れる（名簿の行などは el() の子として渡る）
+  for (const c of childList(children)) node.append(c);
   return node;
 }
 

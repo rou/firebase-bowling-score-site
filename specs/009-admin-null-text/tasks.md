@@ -38,7 +38,7 @@ description: "Task list for 009-admin-null-text"
 **Purpose**: 子の整え方と入れ替えの関数を、テストを先にして作る（FR-803・FR-806、contracts/dom-children.md、R802・R804）
 
 - [X] T002 tests/unit/dom-children.test.js を新しく作る（`environment: 'node'` のまま。DOM の依存を足さない）。`src/ui/dom.js` から `childList`・`setChildren` を読み、contracts/dom-children.md の表のとおりに確かめる: `null`・`undefined`・`false` を飛ばす、`0` → `"0"`・`''` → `''`・`true` → `"true"`、入れ子の配列が順に平らになる、要素に見立てたオブジェクトはそのまま（同じ参照）、`'<b>x</b>'` は文字列のまま。`setChildren` は `replaceChildren` の呼び出しを記録する偽の要素を渡し、整えた並びで 1 回だけ呼ばれること、子が無いときは引数無しで呼ばれること。`npm run test:unit` で失敗する（関数が無い）ことを確かめる
-- [X] T003 src/ui/dom.js に `childList(children)` と `setChildren(node, ...children)` を足して書き出す（contracts/dom-children.md）。`el()` の子は `node.append(...childList(children))` で入れ、今の `append()` を消す。`document`・`Node` を `childList` で使わない（R802）。ファイルの先頭の説明と `el()` の JSDoc に、子の決まりが `setChildren` と同じであることを書く。T002 が通ることを確かめる
+- [X] T003 src/ui/dom.js に `childList(children)` と `setChildren(node, ...children)` を足して書き出す（contracts/dom-children.md）。`el()` の子は `childList(children)` の順に 1 つずつ `node.append(c)` で入れ、今の `append()` を消す。`document`・`Node` を `childList` で使わない（R802）。ファイルの先頭の説明と `el()` の JSDoc に、子の決まりが `setChildren` と同じであることを書く。T002 が通ることを確かめる
 
 **Checkpoint**: `npm run test:unit` が通る。`el()` の呼び方は変わらない
 
