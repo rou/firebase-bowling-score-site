@@ -96,7 +96,7 @@ description: "Task list for 005-auth-config-error"
 **Independent Test**: README だけで新しいプロジェクトに識別が済むところまで進められ、画面の「詳しく」のコードを README の表で引けること
 
 - [X] T015 [P] [US3] README の「自分の Firebase プロジェクトで動かす」を直す: 1 の 2 を「Authentication を開いて『始める』を押し、『ログイン方法』で『匿名』を有効にする」にする。API キーを制限する場合に許すもの（デプロイ先のドメインの HTTP リファラーと、Identity Toolkit API・Cloud Firestore API・Token Service API。research.md の R410）と、承認済みドメイン（ふつうは要らないが確かめる所）の注意を足す。新しい節「識別に失敗したとき」に、帯の「詳しく」とブラウザの開発者ツール（`accounts:signUp` のレスポンスの `error.message`）で見る所と、research.md の R402 の表に沿ったコードごとの直し方を書く。本番のプロジェクト ID や値は書かない。README.md
-- [ ] T016 [US3] 手作業（作者）: 本番の URL で `accounts:signUp` の 400 のレスポンス本文の `error.message` を確かめ、実際に返ったコードをそのまま research.md の R408 の「本番で確かめた結果」に書く（見込みは `CONFIGURATION_NOT_FOUND` だが、それに限らない）。research.md の R402 の表（README の「識別に失敗したとき」）でそのコードの原因を決め、その原因に応じて設定を直す（`CONFIGURATION_NOT_FOUND` なら Authentication を始めて「匿名」を有効にする、など）。直したら読み込み直し、識別が済んでイベントを作れるまで、コードの確かめと直すことを繰り返し、結果を書く（本番のプロジェクト ID・API キー・ドメインは書かない）。specs/005-auth-config-error/research.md。001 の T073 とあわせて行う
+- [X] T016 [US3] 手作業（作者）: 本番の URL で `accounts:signUp` の 400 のレスポンス本文の `error.message` を確かめ、実際に返ったコードをそのまま research.md の R408 の「本番で確かめた結果」に書く（見込みは `CONFIGURATION_NOT_FOUND` だが、それに限らない）。research.md の R402 の表（README の「識別に失敗したとき」）でそのコードの原因を決め、その原因に応じて設定を直す（`CONFIGURATION_NOT_FOUND` なら Authentication を始めて「匿名」を有効にする、など）。直したら読み込み直し、識別が済んでイベントを作れるまで、コードの確かめと直すことを繰り返し、結果を書く（本番のプロジェクト ID・API キー・ドメインは書かない）。specs/005-auth-config-error/research.md。001 の T073 とあわせて行う
 
 ---
 
