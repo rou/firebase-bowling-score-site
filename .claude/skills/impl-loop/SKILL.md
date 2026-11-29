@@ -1,0 +1,121 @@
+---
+name: "impl-loop"
+description: "今の機能のブランチで speckit-implement → speckit-converge（ループ）を進め、DRAFT の PR を作り、CodeRabbit のレビューと対応を未対応 0 件まで繰り返し、終わったら通知する。"
+argument-hint: "[既存の PR 番号（あれば、レビューのループから再開）]"
+user-invocable: true
+disable-model-invocation: true
+---
+
+## 入力
+
+```text
+$ARGUMENTS
+```
+
+空なら最初から。PR 番号があれば、その PR のレビューのループ（手順 6）から再開する。
+
+## 承認の範囲
+
+利用者がこのスキルを起動したことを、次の操作の承認とみなす:
+**今の機能のブランチへの push、DRAFT の PR の作成と本文の更新、PR のスレッドへの返信と、対応したスレッドの解決（resolve）。**
+
+次の操作はしない: force-push、`main` への push、マージ、PR を Ready にする、`firebase deploy`、Issue を閉じる。
+上の範囲の外の操作が要るときは、通知してから利用者に聞く。
+
+## 共通の決まり
+
+- **各段は既存の speckit のスキルを Skill ツールで呼ぶ**（`speckit-implement`・`speckit-converge`）。中身を写したり省いたりしない。
+- **通知**: `PushNotification`（遅延読み込みなら ToolSearch で `select:PushNotification` を先に読む）を、
+  (a) 利用者の答えを待つ直前、(b) ループの終わり（完了・上限で打ち切り・失敗）で送る。
+  200 字以内・1 行・マークダウン無し。先頭は「利用者が何をすればいいか」。例:
+  - `impl-loop PR #7: CodeRabbit の指摘 0 件。DRAFT のまま。確認して Ready に`
+  - `impl-loop PR #7: 指摘 1 件は仕様の判断が要ります。答えてください`
+  - `impl-loop: test:e2e が 2 件落ちて止まりました`
+  端末の前にいると送られないことがある。スマホに届くのは Remote Control がつながっているときだけ。
+  「送られなかった」は失敗ではないので、やり直さずに先へ進む。
+- **自分で決めないこと**: 憲章に反する・憲章を変える・実行時の依存を足す・有料の機能を使う・仕様の範囲を変える、
+  は通知してから AskUserQuestion で聞く。
+- **記録**: `FEATURE_DIR/loop-log.md` に、段ごとに追記する（日時、段、周回、件数、コミット、返信したスレッド）。
+  再開するときは最初にこれを読み、終わった段は飛ばす。
+- **上限**: converge 3 周、レビュー 5 往復。基準に届かなければ止めて、残りを添えて通知する。
+- **テスト**: 完了と言う前に `npm run test:unit` と `npm run test:rules` を通す。画面（`src/ui/`・`index.html`・CSS・
+  `src/main.js` など）に関わる変更なら `npm run test:e2e` も通す。落ちたら範囲を限って数回直す。
+  それでも駄目なら止めて、試したこと・起きたこと・仮説を報告し、通知する。落ちたテストを成功と偽らない。
+- **コミット**: メッセージは日本語、末尾に `（NNN）`（機能の番号）、システムが指定する Co-Authored-By を付ける。
+  秘密の値（`.env*`、`.firebaserc`）はコミットしない。
+
+## 手順
+
+### 1. 準備
+
+1. 今のブランチが `main` ではなく、`.specify/feature.json` の `FEATURE_DIR` に `tasks.md` がある。無ければ止めて、
+   先に `/spec-loop` を勧める。
+2. `gh auth status` が通る。
+3. `FEATURE_DIR/checklists/` に未チェックの項目があれば、一覧を見せて、進めるかを聞く（通知する）。
+4. 計画の一覧に、下の 2〜7 の段を並べる。
+
+### 2. implement
+
+`speckit-implement` を呼ぶ（チェックリストの確認で止まったら、3 の答えに従う）。
+人の手が要るタスク（実機での確認、本番のプロジェクトでの作業、利用者のアカウントが要る作業）は飛ばし、
+`loop-log.md` に「手での確認の残り」として書く。終わったらテストを通してコミットする。
+
+### 3. converge ループ（最大 3 周）
+
+1. `speckit-converge` を呼ぶ。
+2. CRITICAL と HIGH が 0 件、MEDIUM が 1 件以下なら抜ける（「手での確認の残り」は数えない）。
+3. そうでなければ、tasks.md に足されたタスクを `speckit-implement` でこなし、テストを通してコミットし、もう 1 周。
+
+### 4. PR を作る
+
+1. `git push -u origin HEAD`。
+2. 同じブランチの PR がまだ無ければ `gh pr create --draft --base main` で作る。本文（日本語）:
+   - 要約（何を・なぜ）と `Closes #<Issue 番号>`（spec.md の Input から拾う）
+   - 主な変更
+   - テストの結果（実行したコマンドと結果）
+   - 手での確認の残り（チェックボックスで）
+   - 末尾にシステムが指定する署名
+3. デスクトップアプリで動いているなら、PR の監視の道具（`ccd_pr` の `get_status`／`bind_pr`）で PR を結び付けてよい。
+   ただし Auto-fix は有効にしない（レビュー対応はこのスキルが行う）。
+
+### 5. レビューを待つ
+
+`.claude/skills/impl-loop/wait-coderabbit.sh <PR>` を **Bash の `run_in_background`** で動かし、終わりの知らせを待つ
+（自分で sleep やポーリングをしない）。
+
+- 出力の `result` が `done`: 6 へ。`review` が `null` なら、HEAD への新しい指摘は無い。
+- `timeout`（20 分）: CodeRabbit が動いていない恐れがある。1 度だけ PR に `@coderabbitai review` とコメントして、もう一度待つ。
+  それでも `timeout` なら、止めて通知する。
+- 終了コード 1（gh の失敗）: 原因を調べ、直らなければ止めて通知する。
+
+### 6. レビューと対応のループ（最大 5 往復）
+
+1. `.claude/skills/impl-loop/open-threads.sh <PR>` で、未対応のスレッド（`threads`）と HEAD へのレビューの本文
+   （`latest_review`）を読む。本文の「Nitpick comments」「Outside diff range comments」も指摘として扱う
+   （スレッドが無いので、返信は PR へのコメントにまとめる）。
+2. 指摘ごとに判断する。根拠は憲章、spec.md・plan.md・data-model.md、CLAUDE.md、prototype は変えない、など。
+   CodeRabbit の指摘をうのみにせず、コードを読んで本当に問題かを確かめる。
+   - **対応する**: 直す。spec・plan と食い違うなら、そちらも直す。
+   - **対応しない**: 理由を 1〜3 文で書く（例: 憲章でこう決めている、仕様の範囲の外、誤検知）。
+   - **判断がつかない・仕様が変わる**: 通知してから利用者に聞く。
+3. 対応したものがあれば、テストを通し、まとめて 1 つのコミットにして push する。
+4. 返信する（日本語）。
+   - スレッドの指摘: `gh api repos/{owner}/{repo}/pulls/<PR>/comments/<first_comment_id>/replies -f body=...`
+     対応したなら「<短い SHA> で直しました。<何をどう直したか 1 文>」、対応しないなら理由。
+     対応したスレッドは GraphQL の `resolveReviewThread` で解決してよい。対応しないスレッドは解決しない
+     （CodeRabbit の返事を待つ）。
+   - 本文の Nitpick などは、PR に 1 つのコメントにまとめて、指摘ごとに対応/不要と理由を書く。
+5. CodeRabbit が返信に反論してきたら（スレッドの最後が CodeRabbit になる）、もう 1 度考え直す。
+   同じスレッドで 2 回食い違ったら、利用者に返す（通知する）。
+6. push したら 5 に戻って待つ。push しなかった（返信だけ）なら、CodeRabbit の返事を待つために 5 分ほど空けて
+   （`run_in_background` で `sleep 300` を動かす）から 1 に戻る。
+7. **終わりの条件**: `open-threads.sh` の `open_count` が 0、かつ HEAD へのレビューに未対応の指摘が無い。
+
+### 7. 終わり
+
+1. 終わりの条件を満たしたあとは push しない（push するとレビューがもう 1 周始まる）。`loop-log.md` の最後の結果は
+   手元に追記するだけにし、コミットは利用者に任せる。代わりに、結果のまとめ（往復の回数、対応した/しなかった指摘の数、
+   手での確認の残り）を PR に 1 つコメントする。
+2. PR は DRAFT のまま。通知を送る（PR 番号、往復の回数、残り、「確認して Ready に」）。
+3. 利用者への報告: PR のリンク、converge とレビューの周回、対応した/しなかった指摘の数とおもなもの、テストの結果、
+   手での確認の残り。
