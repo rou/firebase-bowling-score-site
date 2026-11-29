@@ -6,6 +6,7 @@ import { nextRoll } from '../../score/bowling.js';
 import { href } from '../../router.js';
 import { pageHeader, loadingOrMissing, gameTabs } from '../components/page.js';
 import { scoreSheet } from '../components/scoresheet.js';
+import { markLegend } from '../components/mark-icon.js';
 import { rankingView } from '../components/ranking-view.js';
 
 /** いちばん新しい、投球のあるゲーム（無ければ 1） */
@@ -83,7 +84,7 @@ export function viewerView(root, route) {
       gameTabs(state.event.gameCount, game, (g) => { game = g; setQuery({ game: String(g) }); render(); }),
       filterBar(state),
       el('div', { class: 'split' },
-        el('div', { 'data-testid': 'sheets' }, sheets),
+        el('div', { 'data-testid': 'sheets' }, sheets, Array.isArray(sheets) && sheets.length ? markLegend() : null),
         el('div', { class: 'side' }, rankingView(store, game, { tab: rankTab, onTab: (t) => { rankTab = t; render(); } }))),
       el('p', { class: 'note' }, '投球を入力するときは、上の「入力する」を選んでください。'));
   };

@@ -6,6 +6,11 @@ test.beforeEach(async () => { await clearAll(); });
 
 const digit = (page, v) => page.locator(`.keys button[data-pins="${v}"]:not(.big)`);
 const big = (page) => page.locator('.keys button.big');
+// まとめたボタンの状態は、印（data-mark）と名前で確かめる（010 の FR-914）
+async function expectBig(page, mark) {
+  await expect(big(page)).toHaveAttribute('data-mark', mark);
+  await expect(big(page).locator('.big-label')).toHaveText(mark === 'X' ? 'ストライク' : 'スペア');
+}
 const current = (page) => page.locator('[data-testid="pad-head"] b');
 async function tap(page, v) {
   if (v === 'X' || v === '/') await big(page).click();
@@ -19,7 +24,7 @@ test('1 レーン 3 人の 1 ゲームを、ボタンとキーボードで入力
 
   // 1. 1 投目は 0〜9 と X を押せる
   for (let v = 0; v <= 9; v++) await expect(digit(page, v)).toBeEnabled();
-  await expect(big(page)).toHaveText('X');
+  await expectBig(page, 'X');
   await expect(big(page)).toBeEnabled();
 
   // 2. 7 本の後は 0〜2 と / だけ
@@ -27,7 +32,7 @@ test('1 レーン 3 人の 1 ゲームを、ボタンとキーボードで入力
   await expect(page.locator('[data-testid="pad-head"]')).toContainText('1 フレーム 2 投目・残り 3 本');
   for (let v = 0; v <= 2; v++) await expect(digit(page, v)).toBeEnabled();
   for (let v = 3; v <= 9; v++) await expect(digit(page, v)).toBeDisabled();
-  await expect(big(page)).toHaveText('/');
+  await expectBig(page, '/');
 
   // 6. 1 つ戻す
   await page.getByRole('button', { name: '1 つ戻す' }).click();
@@ -56,7 +61,7 @@ test('1 レーン 3 人の 1 ゲームを、ボタンとキーボードで入力
   // 5. 10 フレーム目: X X X（3 投目あり）
   await page.keyboard.press('x');
   await expect(page.locator('[data-testid="pad-head"]')).toContainText('10 フレーム 2 投目・残り 10 本');
-  await expect(big(page)).toHaveText('X');
+  await expectBig(page, 'X');
   await page.keyboard.press('x');
   await page.keyboard.press('x');
   await expect(current(page)).toHaveText('佐藤 誠');

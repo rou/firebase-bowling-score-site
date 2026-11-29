@@ -2,6 +2,9 @@
 import { test, expect } from '@playwright/test';
 import { clearAll, seedEvent } from './fixtures.js';
 
+// マスの記号は data-mark で確かめる（ストライク・スペアは絵になるので。010 の FR-914）
+const marksOf = (loc) => loc.evaluateAll((ns) => ns.map((n) => n.dataset.mark));
+
 const strikeGame = Array(12).fill(10);
 const mixed = [10, 7, 3, 9, 0, 10, 0, 8, 8, 2, 0, 6, 10, 10, 10, 8, 1];
 
@@ -59,9 +62,9 @@ for (const scheme of ['light', 'dark']) {
     // 10 フレーム目の記号と累計点は、横スクロールで読める（16px 以上）
     await scroller.evaluate((n) => { n.scrollLeft = n.scrollWidth; });
     const f10 = page.locator('tr[data-player="p2"] td[data-frame="9"]');
-    await expect(f10.locator('.mk')).toHaveText(['X', '8', '1']);
+    await expect.poll(() => marksOf(f10.locator('.mk'))).toEqual(['X', '8', '1']);
     await expect(f10.locator('.cum')).toHaveText('167');
-    const fs = await f10.locator('.mk').first().evaluate((n) => parseFloat(getComputedStyle(n).fontSize));
+    const fs = await f10.locator('.mk[data-mark="8"]').evaluate((n) => parseFloat(getComputedStyle(n).fontSize));
     expect(fs).toBeGreaterThanOrEqual(16);
     const fBox = await f10.boundingBox();
     const tBox = await page.locator('[data-total="p2"]').boundingBox();
@@ -78,8 +81,8 @@ test('ボーナス待ちの累計点は空欄、記号は X・/・- で出る', 
   });
   await page.goto(`/#/e/${eventId}`);
   const row = page.locator('tr[data-player="p1"]');
-  await expect(row.locator('td[data-frame="0"] .mk')).toHaveText(['', 'X']);
-  await expect(row.locator('td[data-frame="1"] .mk')).toHaveText(['-', '/']);
+  await expect.poll(() => marksOf(row.locator('td[data-frame="0"] .mk'))).toEqual(['', 'X']);
+  await expect.poll(() => marksOf(row.locator('td[data-frame="1"] .mk'))).toEqual(['-', '/']);
   await expect(row.locator('td[data-frame="0"] .cum')).toHaveText('20');
   await expect(row.locator('td[data-frame="1"] .cum')).toHaveText('');
 });
