@@ -16,7 +16,8 @@ $ARGUMENTS
 レビューの途中で止まっていることがあるので、手順 6 へ直接は進まない（`open-threads.sh` は、レビューの途中でも
 `open_count: 0` を返す）。
 再開したときは 4 を通らないので、Issue の Status は変えない。7 の 1・7 の 3 に載せる Status の結果は、PR のコメントのうち
-`Issue の Status:` で始まる行を `gh pr view <PR> --json comments` で読んで使う（見つからなければ「この実行では Status を扱っていない」と書く）。
+`Issue の Status:` で始まる行を `gh pr view <PR> --json comments` で読んで使う。この行は PR を新しく作ったとき（4 の 3）だけ
+書くので、1 つの PR に 1 つのはず。複数あれば、いちばん新しいコメントの行を使う。見つからなければ「この実行では Status を扱っていない」と書く。
 
 ## 承認の範囲
 
