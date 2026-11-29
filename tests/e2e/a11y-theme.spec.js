@@ -32,8 +32,8 @@ function audit() {
   };
   const describe = (n) => `${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ''}${n.className ? `.${String(n.className).split(' ').join('.')}` : ''} "${(n.textContent || n.getAttribute('aria-label') || '').trim().slice(0, 20)}"`;
 
-  // タップ領域
-  for (const n of document.querySelectorAll('button, input, select, a.btn, [role="button"]')) {
+  // タップ領域（フッターのリンクは .btn ではないので、別に挙げる。007 の R607）
+  for (const n of document.querySelectorAll('button, input, select, a.btn, footer a, [role="button"]')) {
     if (!visible(n)) continue;
     const r = n.getBoundingClientRect();
     if (r.width < 44 - 0.5 || r.height < 44 - 0.5) problems.push(`tap ${Math.round(r.width)}x${Math.round(r.height)} ${describe(n)}`);

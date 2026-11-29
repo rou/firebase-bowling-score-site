@@ -1,4 +1,4 @@
-// 画面の見出しとナビゲーション、読み込み中・見つからないときの表示。
+// 画面の見出しとナビゲーション、フッター、読み込み中・見つからないときの表示。
 import { el } from '../dom.js';
 import { href } from '../../router.js';
 
@@ -20,10 +20,33 @@ export function pageHeader(state, current) {
     el('nav', { class: 'nav', 'aria-label': '画面の切り替え' },
       link('viewer', 'スコアを見る'),
       link('input', '入力する'),
-      link('admin', '幹事'),
-      link('share', '参加用 QR'),
     ),
   );
+}
+
+const FOOTER_PAGES = ['viewer', 'input', 'admin', 'share'];
+
+/**
+ * ページの最後のフッターの中身（007 の contracts/ui-header-footer.md の §2）。イベントの画面でなければ null。
+ * ルートの情報だけで作るので、イベントの読み込みを待たない（007 の R601）。
+ * @param {{ name: string, eventId?: string }} route
+ * @returns {HTMLElement[] | null}
+ */
+export function pageFooter(route) {
+  if (!FOOTER_PAGES.includes(route.name) || !route.eventId) return null;
+  const link = (name, label) => {
+    const current = route.name === name;
+    return el('a', {
+      class: 'footlink', href: href(name, { eventId: route.eventId }), 'aria-current': current ? 'page' : false,
+    }, current ? el('span', { 'aria-hidden': 'true' }, '● ') : null, label);
+  };
+  return [
+    el('nav', { 'aria-label': '幹事と共有' },
+      link('admin', '幹事'),
+      link('share', '参加用 QR')),
+    // 閉じるまで残る通知にリンクが隠れないよう、下に余白を取る（007 の R609）
+    el('p', { class: 'pagefoot-copy' }, '© 2026 rou'),
+  ];
 }
 
 /** 読み込み中・見つからない・エラーのときの表示。表示できるなら null を返す */
@@ -40,16 +63,18 @@ export function loadingOrMissing(state) {
   return null;
 }
 
-/** ゲームを切り替えるボタン */
+/** ゲームを切り替えるボタン。見える文字は番号だけで、読み上げは「ゲーム n」（007 の R606） */
 export function gameTabs(gameCount, selected, onSelect) {
   const tabs = [];
   for (let g = 1; g <= gameCount; g++) {
     tabs.push(el('button', {
-      type: 'button', class: 'btn', 'aria-pressed': g === selected ? 'true' : 'false',
+      type: 'button', class: 'btn seg-num', 'aria-label': `ゲーム ${g}`, 'aria-pressed': g === selected ? 'true' : 'false',
       onclick: () => onSelect(g),
-    }, `ゲーム ${g}`));
+    }, String(g)));
   }
-  return el('div', { class: 'seg', role: 'group', 'aria-label': 'ゲーム' }, tabs);
+  return el('div', { class: 'seg', role: 'group', 'aria-label': 'ゲーム' },
+    el('span', { class: 'seg-label', 'aria-hidden': 'true' }, 'ゲーム:'),
+    tabs);
 }
 
 /**
