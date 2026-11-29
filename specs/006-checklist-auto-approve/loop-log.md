@@ -84,3 +84,10 @@
   - 7 の 2: requirements.md のために spec.md を直したら、判定し直しのあと analyze をもう 1 周する（直す前の件数で抜けない）。
   - 7 の「判定し直し」: `[x]` に戻す直前に記録とファイルを見比べ、利用者が外した項目は戻さずに聞く。
 - test:unit 189 passed、test:rules 63 passed。
+
+## 2026-11-29 PR #14 レビュー 4 往復目
+
+- CodeRabbit の指摘 2 件（Major 2）。どちらも対応した:
+  - 5 の 2 の 3・4: 直さなくても、判定そのものに委任の範囲の外の判断が要る項目（有料の機能を使ってよいかなど）は聞く（FR-503 もそろえた）。
+  - 7 の 2: カスタムの項目のために spec.md・plan.md などを直したときも、判定し直しのあと analyze をもう 1 周する（requirements.md と同じに）。
+- test:unit 189 passed、test:rules 63 passed。
