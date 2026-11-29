@@ -16,7 +16,7 @@ ruby -ryaml -e 'p YAML.load_file(".coderabbit.yaml")'
 grep -nEi 'token|secret|key|apiKey|project' .coderabbit.yaml
 # アプリへの影響が無いか（C8、SC-003）
 npm run test:unit && npm run test:rules && npm run test:e2e && npm run build
-ls dist | grep -c coderabbit   # 0 であること
+find dist -name '*coderabbit*' | wc -l   # 0 であること（`ls` は隠しファイルを出さないので `find` で見る）
 ```
 
 期待: YAML が読めて、契約の形（contracts の「ファイルの形」）と同じ値が出る。grep は何も出ない。テストとビルドが通る。
@@ -26,13 +26,16 @@ ls dist | grep -c coderabbit   # 0 であること
 ## V1: 自動のレビューが付く（C1、SC-001）
 
 1. ブランチを push し、`main` に向けて PR を作る。だれもレビューを頼まない。
-2. 数分待って、PR に `coderabbitai` の要約とレビューが付くか見る。
+2. 数分待って、PR の最新のコミットに対する `coderabbitai` のレビューが終わったかを見る。コメントの件数は、処理中の表示
+   （「レビュー中」など）も数えてしまうので使わない。レビューの記録は終わったときにだけでき、どのコミットを見たかが残る。
 
 ```bash
-gh pr view --json comments,reviews --jq '[.comments[], .reviews[]] | map(select(.author.login=="coderabbitai")) | length'
+head=$(gh pr view --json headRefOid --jq .headRefOid)
+gh api "repos/{owner}/{repo}/pulls/$(gh pr view --json number --jq .number)/reviews" \
+  --jq "[.[] | select(.user.login==\"coderabbitai[bot]\" and .commit_id==\"$head\")] | length"
 ```
 
-期待: 1 以上。この PR は新しい設定でレビューされる（R307）。
+期待: 1 以上（最新のコミットに対するレビューが終わっている）。この PR は新しい設定でレビューされる（R307）。
 
 ## V2: 日本語で出る（C5、SC-002）
 
@@ -40,17 +43,23 @@ gh pr view --json comments,reviews --jq '[.comments[], .reviews[]] | map(select(
 
 ## V3: push のたびにレビューされる（C2）
 
-- V1 の PR にコミットを 1 つ足して push し、足した分のレビューが付くか見る。
+- V1 の PR にコミットを 1 つ足して push する。V1 の 2 と同じ確かめを、push した新しいコミットについて行い、1 以上になるか見る。
+- 6 回目以降の push でも止まらないこと（`auto_pause_after_reviewed_commits: 0`）は、レビュー済みのコミットが 6 つを
+  超えるまで push を重ねないと確かめられない。PR のレビューへの対応で push が重なれば、そこで確かめる。重ならなければ、
+  未確認として報告する。
 
 ## V4: 手で頼める（C6）
 
-- PR に `@coderabbitai review` とコメントし、応答があるか見る。
+- PR に `@coderabbitai review` とコメントする。応答のコメントがあるだけでは足りない（エラーや「実行できない」の知らせ、
+  受け付けただけの返事もありうる）。応答の中身を読み、レビューが実際に行われたこと（新しいレビューの記録か、
+  「レビュー済みで、新しい変更は無い」という結果）を確かめる。
 
 ## V5: 下書きと `main` 以外に向けた PR（C3、C4）
 
 - 手間がかかるので、その後の PR で機会があるときに確かめてもよい。確かめていなければ、そう報告する。
-- 試すなら: V1 のブランチから小さなブランチを切り、V1 のブランチに向けて下書きの PR を作る → レビューが付くか見る →
-  確かめたら閉じてブランチを消す。
+- 試すなら: V1 のブランチから小さなブランチを切り、試しの変更（たとえば文書の 1 行）をコミットして push する
+  （差分が無いと PR を作れない）→ V1 のブランチに向けて下書きの PR を作る → V1 の 2 と同じ確かめでレビューが付くか見る →
+  確かめたら PR を閉じてブランチを消す。
 
 ## うまくいかないとき
 

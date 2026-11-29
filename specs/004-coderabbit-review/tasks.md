@@ -44,7 +44,7 @@ description: "Task list for 004-coderabbit-review"
 
 - [x] T002 [US1] `.coderabbit.yaml` に `reviews.auto_review` を足す。値は data-model.md の `.coderabbit.yaml` の `reviews.auto_review.enabled`、`reviews.auto_review.drafts`、`reviews.auto_review.base_branches`、`reviews.auto_review.auto_incremental_review`、`reviews.auto_review.auto_pause_after_reviewed_commits` のとおり。形は contracts/coderabbit-config.md の「ファイルの形」に合わせ、各項目に対応する FR と R を短い日本語のコメントで書く
 - [x] T003 [US1] quickstart.md の V0 の前半を行う: `ruby -ryaml -e 'p YAML.load_file(".coderabbit.yaml")'` で読めて、T002 の値が出ること。秘密の値の grep で何も出ないこと（契約の C7、FR-307）
-- [ ] T004 [US1] ブランチを push し、`main` に向けて PR を作る（**外に向けた操作なので、利用者に確かめてから行う**）。PR の本文に `Closes #2`・`Closes #3` を書く。だれもレビューを頼まない
+- [x] T004 [US1] ブランチを push し、`main` に向けて PR を作る（**外に向けた操作なので、利用者に確かめてから行う**）。PR の本文に `Closes #2`・`Closes #3` を書く。だれもレビューを頼まない
 - [ ] T005 [US1] quickstart.md の V1（頼まずにレビューが付く、契約の C1、SC-001）、V3（push で足した分がレビューされる、C2）、V4（`@coderabbitai review` で手で頼める、C6）を、T004 の PR で確かめ、結果を PR のコメントか作業の報告に残す。付かなければ quickstart.md の「うまくいかないとき」に従い、利用者に CodeRabbit の管理画面の確認を頼む（R309）
 - [ ] T006 [US1] quickstart.md の V5（下書きの PR、`main` 以外に向けた PR、契約の C3・C4）を確かめる。確かめる機会が無ければ、未確認として報告する（試しの PR を作るのは外に向けた操作なので、利用者に確かめてから）
 
@@ -61,7 +61,7 @@ description: "Task list for 004-coderabbit-review"
 ### Implementation for User Story 2
 
 - [x] T007 [US2] `.coderabbit.yaml` の最上位に data-model.md の `.coderabbit.yaml` の `language` を足す（`reviews` の下ではない、R302）。T004 で PR を作る前に入れておく（この PR が新しい設定でレビューされるため、R307）
-- [ ] T008 [US2] quickstart.md の V2 を T004 の PR で確かめる（契約の C5、SC-002）。英語のまま残る部分があれば、どこかを記録する（R302 の Note）
+- [x] T008 [US2] quickstart.md の V2 を T004 の PR で確かめる（契約の C5、SC-002）。英語のまま残る部分があれば、どこかを記録する（R302 の Note）
 
 **Checkpoint**: 頼まなくても、日本語のレビューが付く
 
