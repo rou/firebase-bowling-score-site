@@ -41,3 +41,12 @@
 - CRITICAL 0、HIGH 0、MEDIUM 1、LOW 3。チェックリストの未チェック 0 件（requirements 16/16、review 16/16）。基準を満たしたので抜ける。
 - 残した MEDIUM: I1（spec の US2 シナリオ 1 の判定が 2 種類で、FR-504 の 3 種類と合わない）。直すと CHK006 の承認を求め直すことになるので、実装のときに直す。
 - LOW: U1（打ち切りの通知の文の例が無い）、A1（V1〜V3 はマージ後の手作業）、P1（再開で checklist をやり直すと項目が追記されうる。範囲の外）。
+
+## 2026-11-29 implement（impl-loop）
+
+- 準備: チェックリストの未チェック 0 件（requirements 16/16、review 16/16）。impl-loop の 1 の 3 で問いは出ず、speckit-implement の 2 も全部 PASS で自動で進んだ。
+- T010（R505）: `.claude/skills/impl-loop/SKILL.md` の 1 の 3 は「未チェックがあれば聞く」、`speckit-implement` の 2 は「全部チェック済みなら表を出して自動で進む」。どちらも未チェック 0 件なら止まらないことを読んで確かめ、この実行でも止まらなかった。どちらのファイルも変えていない。
+- T002〜T009: `.claude/skills/spec-loop/SKILL.md` の共通の決まり・1 の 2・5 の 2・7 の 2・8 の 3 を書き換えた。T011: CLAUDE.md の進め方と現在の状態。
+- analyze の I1（MEDIUM）を直した: spec の US2 シナリオ 1 の判定を 3 種類にそろえた。CHK006 の判定は変わらない（満たす）。
+- T012（V0）: 古い決まりの grep 0 件、新しい決まり 4 件、`git diff --name-only main -- .claude/skills/speckit-* .claude/skills/impl-loop` は空。test:unit 189 passed、test:rules 63 passed、test:e2e 112 passed・2 skipped。
+- 手での確認の残り: T013（次の Issue の spec-loop と impl-loop で V1〜V3）。
