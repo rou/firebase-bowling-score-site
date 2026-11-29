@@ -99,3 +99,7 @@
   gh の標準出力の JSON を読むようにし、エラーの文から ID とコマンド行を落とした。
 - V1 の結果: #13 → skipped/closed、#99999 → failed/not-found、#8 "Waiting" → skipped/no-option、引数の誤り → 終了コード 2。Status は変えていない。
 - テスト: test:unit 214 passed、test:rules 63 passed、test:e2e 152 passed・2 skipped。
+
+## 2026-11-29 impl-loop: converge（1 周目）
+
+- converged。CRITICAL 0・HIGH 0・MEDIUM 0・LOW 0。tasks.md は変えていない。手での確認の残り: T019・T020。
