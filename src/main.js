@@ -8,7 +8,7 @@ import { viewerView } from './ui/views/viewer.js';
 import { shareView } from './ui/views/share.js';
 import { inputView } from './ui/views/input.js';
 import { adminView } from './ui/views/admin.js';
-import { el } from './ui/dom.js';
+import { el, setChildren } from './ui/dom.js';
 import { getSession } from './data/session.js';
 
 const app = document.getElementById('app');
@@ -36,7 +36,7 @@ startRouter(
     statusUnmount = mountStatusBar(statusHost, route.eventId ? getSession(route.eventId) : null);
     document.body.classList.remove('has-pad');
     // フッターはルートの情報だけで作る（007 の R601）。イベントの画面でなければ空にする
-    footerHost.replaceChildren(...(pageFooter(route) ?? []));
+    setChildren(footerHost, pageFooter(route));
   },
 );
 

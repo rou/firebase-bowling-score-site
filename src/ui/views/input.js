@@ -1,5 +1,5 @@
 // 入力画面（FR-010、FR-014〜016b、FR-020a）。レーンを選び、そのレーンのメンバーの投球を入力する。
-import { el } from '../dom.js';
+import { el, setChildren } from '../dom.js';
 import { getSession, recordRolls } from '../../data/session.js';
 import { gameEntries, lanesOf, isExpired, gameStarted } from '../../data/selectors.js';
 import { ensureGameScores } from '../../data/admin-ops.js';
@@ -73,7 +73,7 @@ export function inputView(root, route) {
 
   const renderPicker = (state, notice = null) => {
     const lanes = lanesOf(state.event);
-    body.replaceChildren(
+    setChildren(body,
       notice,
       el('h2', {}, 'レーンを選んでください'),
       lanes.length
@@ -139,9 +139,9 @@ export function inputView(root, route) {
 
   const render = () => {
     const state = store.state;
-    head.replaceChildren(pageHeader(state, 'input'));
+    setChildren(head, pageHeader(state, 'input'));
     const m = loadingOrMissing(state);
-    if (m) { body.replaceChildren(m); return; }
+    if (m) { setChildren(body, m); return; }
     const lanes = lanesOf(state.event);
     const lane = lanes.find((l) => l.id === laneId);
     if (!laneId || !lane) {
@@ -188,7 +188,7 @@ export function inputView(root, route) {
         ? scoreSheet(entries, { currentPlayerId: current, onSelect: (pid) => { current = pid; render(); }, caption: `レーン ${lane.name} のスコア表` })
         : el('p', { class: 'note' }, '幹事画面で、このゲームの割り当てを決めてください。'));
 
-    body.replaceChildren(
+    setChildren(body,
       el('div', { class: 'row' },
         el('a', { class: 'btn btn-ghost', href: href('input', { eventId, query: { pick: '1' } }) }, 'レーンを変える')),
       gameTabs(state.event.gameCount, game, (g) => { game = g; current = null; render(); }),

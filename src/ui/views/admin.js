@@ -1,6 +1,6 @@
 // 幹事画面（contracts/ui-screens.md）。イベント・メンバー・家族・レーン・ゲームごとの割り当て・
 // ゲームの追加と削除・投球の修正。削除と修正には確認を挟む（FR-009）。
-import { el, confirmAction } from '../dom.js';
+import { el, setChildren, confirmAction } from '../dom.js';
 import { getEventStore, scoreId } from '../../data/event-store.js';
 import { lanesOf, familiesOf, gameEntries, gameStarted, isExpired } from '../../data/selectors.js';
 import * as ops from '../../data/admin-ops.js';
@@ -121,14 +121,14 @@ export function adminView(root, route) {
 
   const render = () => {
     const state = store.state;
-    head.replaceChildren(pageHeader(state, 'admin'));
+    setChildren(head, pageHeader(state, 'admin'));
     const m = loadingOrMissing(state);
-    if (m) { body.replaceChildren(m); return; }
+    if (m) { setChildren(body, m); return; }
     if (pendingGame && state.event.gameCount >= pendingGame) { game = pendingGame; pendingGame = null; }
     if (game > state.event.gameCount) game = state.event.gameCount;
     if (state.loaded.players && state.loaded.scores && !isExpired(state.event)) preparer.ensure(game);
     const expired = isExpired(state.event);
-    body.replaceChildren(
+    setChildren(body,
       expired ? el('p', { class: 'card error', role: 'alert' }, 'このイベントの編集期間は終わりました。閲覧だけできます。') : null,
       eventSection(state),
       membersSection(state),

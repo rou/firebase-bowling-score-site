@@ -14,12 +14,13 @@
 失敗したとき、やり直し続けず、状態の帯に理由を出す。Issue #4）も実装済み。`specs/006-checklist-auto-approve/`（spec-loop のカスタムのチェックリストを、エージェントの判定で
 `[x]` にする。Issue #9）も実装済み。`specs/007-compact-header/`（上部のナビゲーションを 2 つにし、「幹事」「参加用 QR」をフッターへ、
 ゲームの切り替えを番号だけに。Issue #13）も実装済み。`specs/008-project-status-sync/`（loop 系のスキルが、節目ごとに Issue そのものの
-Status を In progress・In review に進める。Issue #8）も実装済み。自動のテストはすべて通る。
+Status を In progress・In review に進める。Issue #8）も実装済み。`specs/009-admin-null-text/`（画面の中身の入れ替えを `setChildren()` に揃え、
+幹事画面などに「null」の文字が出ないようにする。Issue #11）も実装済み。自動のテストはすべて通る。
 残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（作者の本番のプロジェクトの
 準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）、002 の tasks.md の T016（手での確認）と、
 004 の tasks.md の T005・T006・T008（PR での確認）と、005 の tasks.md の T019（帯の見た目の手での確認）と、
 006 の tasks.md の T013（次の spec-loop と impl-loop での確認）と、007 の tasks.md の T020（手での確認）と、008 の tasks.md の
-T019・T020（次の spec-loop と impl-loop での確認）。
+T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.md の T015（手での確認）。
 005 の T016（本番の識別の失敗）は、匿名ログインを有効にして直した（原因は research.md の R408）。
 新しい作業は `main` から機能ごとのブランチを切って行う。
 
@@ -79,6 +80,8 @@ T019・T020（次の spec-loop と impl-loop での確認）。
 
 - 画面は `src/ui/dom.js` の `el()` で組み立てる。文字列はテキストとして入るので、`innerHTML` は使わない
   （QR コードの SVG だけが例外）。
+- 要素の中身を入れ替えるときは、`replaceChildren` を直接呼ばず `src/ui/dom.js` の `setChildren()` を使う。`el()` と同じ
+  決まりで `null`・`undefined`・`false` を飛ばす（直接呼ぶと「null」の文字が出る。009 の Issue #11）。
 - 送信待ちリスト（`src/data/outbox.js`）は Firebase に依存しない形にしてあり、送る処理は `firestore-sender.js` にある。
 - 描き直しても入力中の欄が消えないよう、描き直す入力欄には必ず `id` を付ける（`deferWhileEditing`）。
 

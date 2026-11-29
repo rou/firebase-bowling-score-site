@@ -1,5 +1,5 @@
 // 閲覧画面（参加用 URL）。全員のスコア表とランキング。この画面では投球を記録できない（FR-009a）。
-import { el } from '../dom.js';
+import { el, setChildren } from '../dom.js';
 import { getSession } from '../../data/session.js';
 import { gameEntries, lanesOf, familiesOf, gameStarted, laneName } from '../../data/selectors.js';
 import { nextRoll } from '../../score/bowling.js';
@@ -49,9 +49,9 @@ export function viewerView(root, route) {
 
   const render = () => {
     const state = store.state;
-    head.replaceChildren(pageHeader(state, 'viewer'));
+    setChildren(head, pageHeader(state, 'viewer'));
     const m = loadingOrMissing(state);
-    if (m) { body.replaceChildren(m); return; }
+    if (m) { setChildren(body, m); return; }
     if (!game || game > state.event.gameCount) game = latestGame(store);
 
     const family = query.get('family');
@@ -79,7 +79,7 @@ export function viewerView(root, route) {
       });
     }
 
-    body.replaceChildren(
+    setChildren(body,
       gameTabs(state.event.gameCount, game, (g) => { game = g; setQuery({ game: String(g) }); render(); }),
       filterBar(state),
       el('div', { class: 'split' },

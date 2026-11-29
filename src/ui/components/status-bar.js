@@ -1,6 +1,6 @@
 // 状態の帯（FR-030、FR-036）。「オフライン」「送信待ち N 件」「同期済み」「編集期間は終わりました」を
 // 文字と記号で出す（色だけに頼らない）。識別の失敗（005）も、ここに出す（contracts/ui-auth-error.md）。
-import { el } from '../dom.js';
+import { el, setChildren } from '../dom.js';
 import { authStatus } from '../../data/auth-status.js';
 import { authErrorHint } from '../../data/auth-errors.js';
 import { isExpired } from '../../data/selectors.js';
@@ -15,7 +15,7 @@ export function mountStatusBar(host, session) {
   // （送信待ちなどで描き直すたびに読み上げが繰り返されたり、「詳しく」の焦点が失われたりしないように。005 の T020）
   const rest = el('div', { class: 'st-rest' });
   const bar = el('div', { class: 'statusbar', 'data-testid': 'status' }, rest);
-  host.replaceChildren(bar);
+  setChildren(host, bar);
 
   /** @type {HTMLElement | null} */
   let authNode = null;
@@ -68,7 +68,7 @@ export function mountStatusBar(host, session) {
       }
     }
     if (online && !session) parts.push(el('span', { class: 'st-ok' }, '✓ オンライン'));
-    rest.replaceChildren(...parts);
+    setChildren(rest, parts);
     bar.hidden = parts.length === 0 && !authNode;
   };
 
