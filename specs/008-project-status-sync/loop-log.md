@@ -103,3 +103,19 @@
 ## 2026-11-29 impl-loop: converge（1 周目）
 
 - converged。CRITICAL 0・HIGH 0・MEDIUM 0・LOW 0。tasks.md は変えていない。手での確認の残り: T019・T020。
+
+## 2026-11-29 impl-loop: PR
+
+- push して DRAFT の PR #16 を作った。
+- Status: #8 In progress → In review（PR を作る前に GitHub が自動で In progress にしていた。書き込みの道筋を本物で確かめられた）
+
+## 2026-11-29 impl-loop: レビュー 1 往復目（PR #16、b16686c へのレビュー）
+
+- 指摘 2 件（Minor 2）。
+  - impl-loop/SKILL.md:87（対応する）: 4 の 3 の Status の記録が、push のあとに `loop-log.md` に書かれ、指摘が無ければコミットされずに残る。
+    → impl-loop の「記録」を「4 の 1 の push のあとは、6 の 3 のコミットに含めるときだけ書く」に改め、4 の 3 の結果は `loop-log.md` に書かず
+    PR のコメントと報告に載せる、にした。spec の FR-707、data-model §5、契約 C5、R708、tasks の T010 を合わせた。
+  - issue-status.mjs:175（対応しない）: 書く直前に読み直す。読むのと書くのは同じプロセスで続けて行い（1〜2 秒）、読み直しても同じ幅の時間が残る。
+    GitHub に条件付きの更新は無い。
+- 判定し直し: CHK006 — 満たす — data-model §5（spec-loop は準備のブロック、impl-loop は PR のコメント）。CHK014 — 満たす — R708 の追記、impl-loop の「記録」。印は [x] のまま。
+- テスト: test:unit・test:rules を通した。

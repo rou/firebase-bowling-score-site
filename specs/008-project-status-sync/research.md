@@ -88,6 +88,10 @@ https://github.blog/changelog/2026-11-23-issue-statuses-and-repository-boards-ar
 - **Rationale**: README は、アプリを自分の Firebase で動かす人向け（003）で、このスキルを使うのは開発者だけ。impl-loop の終わりの
   結果は `loop-log.md` に書かない決まり（ef2a616）なので、impl-loop の Status の記録は、PR を作る段（4）のブロックに書く
   （終わりの段ではない）。
+- **追記（PR #16 のレビュー）**: impl-loop の Status の結果は、4 の 1 の push のあとに出るので、`loop-log.md` に書くとコミットされずに
+  作業ツリーに残る（最初のレビューに指摘が無ければ、6 の 3 のコミットが起きない）。そのため impl-loop では `loop-log.md` に書かず、
+  終わりの PR のコメント（7 の 1）と報告にだけ載せる。あわせて impl-loop の「記録」を、push のあとは 6 の 3 のコミットに含めるときだけ
+  書く、に改めた。
 
 ## R709: 通知と承認の範囲
 
