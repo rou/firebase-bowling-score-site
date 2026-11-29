@@ -77,3 +77,13 @@
 - 残った MEDIUM: I1（tasks.md の冒頭の「テストを先に書く」と、T011 のあとに書く T016 の食い違い。T016 は回帰のテストと読める）。
 - 残った LOW: I2（T014 は失敗を先に確かめない）、D1（T004 と T009 の aria-current の確かめが一部重なる）、C1（「読み込めない」ときのフッターのテストが無い）、C2（FR-610 にタスクが無い。変えない決まりなので不要）。
 - 直した所: 無し（判定し直しも無し）。
+
+## 2026-11-29 implement（impl-loop）
+
+- 変える前: test:unit 189 passed、test:rules 63 passed、test:e2e 112 passed・2 skipped。
+- 新しい `tests/e2e/compact-header.spec.js` を先に書き、6 件が失敗することを確かめてから実装した（analyze の I1 は、US4 のテストも実装の前に書いて解消）。
+- 実装中に分かったこと: 通知は閉じるまで画面の下に固定で残るので、幹事の画面で保存したあと、フッターの「参加用 QR」が通知に隠れて押せない（`create-event.spec.js` が落ちた）。
+  - 利用者が決めたこと: フッターに大きめの余白を付け、著作権の表示を置く。→ spec の Clarifications・FR-604b・US2 の受け入れ 6・Assumptions、research.md の R609、契約の §2、plan、quickstart の 11、tasks.md の T022 を足した。
+  - 判定し直し（チェックリスト）: CHK005（フッターに置くもの）— 満たす — Assumptions を「2 つのリンクと著作権の表示」に直した。CHK006・CHK012 — 満たす — FR-604a はそのまま、FR-604b と契約の §2 が一致。印は [x] のまま。
+- 終わったあと: test:unit 189 passed、test:rules 63 passed、test:e2e 133 passed・2 skipped。
+- 手での確認の残り: T020（quickstart の手での確認 1〜11。幅 360px・iPhone SE・iPad の縦と横、ライトとダーク）。
