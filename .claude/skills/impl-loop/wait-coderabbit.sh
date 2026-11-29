@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # CodeRabbit が PR の HEAD のコミットをレビューし終えるまで待つ（impl-loop で使う）。
 #
-#   wait-coderabbit.sh <PR 番号> [待つ上限の秒数（既定 1200）]
+#   wait-coderabbit.sh <PR 番号> [待つ上限の秒数（既定 1200）] [この時刻より後に始まった run だけを見る]
+#
+# 3 つ目の引数（ISO 8601 の UTC、例 2026-11-29T03:00:00Z）は、`@coderabbitai review` で頼み直したときに渡す。
+# 渡すと、それより前に始まった（頼み直す前の）check run を無視し、新しい run が終わるまで待つ。
 #
 # CodeRabbit は、レビューのたびにコミットへ「CodeRabbit」という名前の check run を付ける
 # （PR #1 で確かめた。指摘が無いときはレビューが付かず、check run だけが完了する）。
@@ -14,6 +17,7 @@ set -euo pipefail
 
 pr="${1:?PR 番号を渡してください}"
 limit="${2:-1200}"
+since="${3:-}"
 interval=30
 max_failures=3
 
@@ -44,7 +48,8 @@ api() {
 started=$(date +%s)
 while :; do
   run="$(api "repos/$repo/commits/$head/check-runs?check_name=CodeRabbit" \
-    --jq '.check_runs | sort_by(.started_at) | last // empty | {status, conclusion, title: .output.title}')"
+    | jq -c --arg since "$since" '.check_runs | map(select($since == "" or .started_at > $since))
+        | sort_by(.started_at) | last // empty | {status, conclusion, title: .output.title, started_at}')"
   if [[ -n "$run" ]] && [[ "$(jq -r .status <<<"$run")" == "completed" ]]; then
     if [[ "$(jq -r .conclusion <<<"$run")" != "success" ]]; then
       jq -cn --arg head "$head" --argjson run "$run" '{result: "not_reviewed", head: $head, check: $run}'

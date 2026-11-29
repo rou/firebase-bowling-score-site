@@ -87,10 +87,12 @@ $ARGUMENTS
 
 - 出力の `result` が `done`: 出力の `head` を覚えて 6 へ。`review` が `null` なら、HEAD への新しい指摘は無い。
 - `not_reviewed`（終了コード 3）: check run は終わったが、レビューをしていない（`check.title` に理由がある。
-  回数の制限・スキップ・失敗など）。1 度だけ PR に `@coderabbitai review` とコメントして、もう一度待つ。
+  回数の制限・スキップ・失敗など）。1 度だけ PR に `@coderabbitai review` とコメントして頼み直し、もう一度待つ。
   それでも `not_reviewed` なら、止めて通知する。
-- `timeout`（20 分）: CodeRabbit が動いていない恐れがある。1 度だけ PR に `@coderabbitai review` とコメントして、もう一度待つ。
-  それでも `timeout` なら、止めて通知する。
+- `timeout`（20 分）: CodeRabbit が動いていない恐れがある。1 度だけ PR に `@coderabbitai review` とコメントして頼み直し、
+  もう一度待つ。それでも `timeout` なら、止めて通知する。
+- 頼み直すときは、コメントする直前に `date -u +%Y-%m-%dT%H:%M:%SZ` で時刻を取り、`wait-coderabbit.sh <PR> 1200 <時刻>`
+  と 3 つ目の引数に渡して待つ（頼み直す前の、終わった check run を読み直さないため）。新しい run が現れなければ `timeout` になる。
 - 終了コード 1（gh の失敗）: 原因を調べ、直らなければ止めて通知する。
 
 ### 6. レビューと対応のループ（最大 5 往復）
@@ -114,7 +116,9 @@ $ARGUMENTS
    同じスレッドで 2 回食い違ったら、利用者に返す（通知する）。
 6. push したら 5 に戻って待つ。push しなかった（返信だけ）なら、CodeRabbit の返事を待つために 5 分ほど空けて
    （`run_in_background` で `sleep 300` を動かす）から 1 に戻る。
-7. **終わりの条件**: `open-threads.sh` の `open_count` が 0、かつ HEAD へのレビューに未対応の指摘が無い、かつ
+   `waiting`（「対応しない」と返信して、CodeRabbit の返事がまだのスレッド）が 2 回続けて空かなければ、
+   そのスレッドを添えて利用者に返す（通知する）。
+7. **終わりの条件**: `open-threads.sh` の `open_count` と `waiting_count` が 0、かつ HEAD へのレビューに未対応の指摘が無い、かつ
    `open-threads.sh` の `head` が、5 で最後に待った `wait-coderabbit.sh` の `head` と同じ。
    違えば（ほかの人が push したなど）、新しい HEAD はまだレビューされていないので 5 に戻る。
 
