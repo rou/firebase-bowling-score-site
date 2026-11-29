@@ -40,11 +40,13 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
 ### 1. 準備
 
 1. `gh issue view <N> --json number,title,body,labels,comments,state` で各 Issue を読む。閉じている Issue なら聞く。
-2. `git status --porcelain` が空でなければ止める（利用者の変更を混ぜない）。
-3. `git switch main && git pull --ff-only` のあと、`specs/` の最大の番号 + 1 を 3 桁にし、Issue から短い英語の名前を作って
+2. **再開かどうかを先に見る**: 今のブランチが `NNN-<short-name>` の形で、`specs/NNN-<short-name>/loop-log.md` があり、
+   その記録が同じ Issue のものなら、再開として扱う。3・4 を飛ばし、`loop-log.md` を読んで、終わった段を飛ばして続ける
+   （未コミットの成果物は、このスキルが作ったものなので、そのまま使う）。
+3. `git status --porcelain` が空でなければ止める（利用者の変更を混ぜない）。
+4. `git switch main && git pull --ff-only` のあと、`specs/` の最大の番号 + 1 を 3 桁にし、Issue から短い英語の名前を作って
    `NNN-<short-name>` のブランチを切る（既存の `004-coderabbit-review` と同じ形）。
-   すでにそのブランチにいて `loop-log.md` があるなら、再開として扱う。
-4. TaskList（またはアプリの計画の一覧）に、下の 2〜8 の段を並べる。
+5. TaskList（またはアプリの計画の一覧）に、下の 2〜8 の段を並べる。
 
 ### 2. specify
 
@@ -80,7 +82,7 @@ GitHub Issue #<N>「<タイトル>」に対応してください。
    質問は clarify と同じく、通知してから AskUserQuestion で聞く。
 2. できたチェックリストの各項目を spec.md・plan.md と照らす。満たしていれば `[x]` にする。
    満たしていなければ spec.md / plan.md を直して `[x]` にする。直すには利用者の判断が要るものは聞く。
-   直せずに残った項目は、7 の analyze で MEDIUM の指摘と同じ扱いにする。
+   直せずに残った項目は、7 の analyze のループで直す。それでも残れば、終わりにせず利用者に聞く。
    （`speckit-implement` は未チェックがあると止まるので、ここで片付けておく。）
 
 ### 6. tasks
@@ -90,7 +92,9 @@ GitHub Issue #<N>「<タイトル>」に対応してください。
 ### 7. analyze ループ（最大 4 周）
 
 1. `speckit-analyze` を呼ぶ（このスキルは読むだけで、ファイルを変えない）。
-2. CRITICAL と HIGH が 0 件、MEDIUM が 1 件以下なら抜ける（5 で残った項目も数える）。
+2. CRITICAL と HIGH が 0 件、MEDIUM が 1 件以下、かつ `FEATURE_DIR/checklists/` に未チェックの項目が 0 件なら抜ける。
+   件数は基準を満たしたが未チェックの項目が残るときは、3 で直せるものは直し、利用者の判断が要るものは通知してから
+   AskUserQuestion で聞く（未チェックのまま終えない）。
 3. そうでなければ、CRITICAL・HIGH・MEDIUM の指摘を、表の Recommendation に沿って直す。
    - spec.md・plan.md・tasks.md・data-model.md（と contracts/）の食い違いを残さない（CLAUDE.md の決まり）。
    - 憲章とぶつかるものは CRITICAL。憲章を変える必要があるなら、ここでは直さず利用者に聞く。

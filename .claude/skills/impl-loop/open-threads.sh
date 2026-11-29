@@ -41,9 +41,10 @@ query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
      url: .comments.nodes[0].url,
      comments: [.comments.nodes[] | {author: .author.login, body}]}' | jq -s .)"
 
-latest_review="$(gh api "repos/$owner/$name/pulls/$pr/reviews" --paginate \
-  --jq "[.[] | select(.user.login == \"coderabbitai[bot]\" and .commit_id == \"$head\")] | last // empty | {id, body}" \
-  | jq -s 'first // null')"
+# 全ページを 1 つの配列にまとめてから、HEAD への最後のレビューを選ぶ（ページごとに選ぶと古いものを拾う）。
+latest_review="$(gh api "repos/$owner/$name/pulls/$pr/reviews" --paginate | jq -s --arg head "$head" '
+  add // [] | map(select(.user.login == "coderabbitai[bot]" and .commit_id == $head)) | last
+  | if . == null then null else {id, body} end')"
 
 jq -n --arg head "$head" --argjson threads "$threads" --argjson latest_review "$latest_review" \
   '{head: $head, open_count: ($threads | length), threads: $threads, latest_review: $latest_review}'

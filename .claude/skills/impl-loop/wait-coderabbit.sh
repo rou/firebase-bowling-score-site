@@ -5,28 +5,58 @@
 #
 # CodeRabbit は、レビューのたびにコミットへ「CodeRabbit」という名前の check run を付ける
 # （PR #1 で確かめた。指摘が無いときはレビューが付かず、check run だけが完了する）。
-# その check run が completed になったら、結果を 1 行の JSON で出して 0 で終わる。
-# 上限まで待っても終わらなければ、JSON を出して 2 で終わる。gh が失敗したら 1 で終わる。
+# 終わり方（どれも 1 行の JSON を出す）:
+#   0: check run が completed で conclusion が success（レビューを終えた）。result は done。
+#   3: check run が completed だが success 以外（rate-limited・skipped・失敗など）。result は not_reviewed。
+#   2: 上限まで待っても終わらない。result は timeout。
+#   1: gh の失敗が連続 3 回続いた（エラーは標準エラー出力に残す）。
 set -euo pipefail
 
 pr="${1:?PR 番号を渡してください}"
 limit="${2:-1200}"
 interval=30
+max_failures=3
 
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 head="$(gh pr view "$pr" --json headRefOid --jq .headRefOid)"
 
+# gh api を、一時的な失敗なら数回やり直して呼ぶ。やり直しても駄目なら exit 1。
+api() {
+  local out err failures=0
+  err="$(mktemp)"
+  while :; do
+    if out="$(gh api "$@" 2>"$err")"; then
+      rm -f "$err"
+      printf '%s' "$out"
+      return 0
+    fi
+    failures=$((failures + 1))
+    if (( failures >= max_failures )); then
+      echo "gh api $* が $failures 回続けて失敗しました:" >&2
+      cat "$err" >&2
+      rm -f "$err"
+      exit 1
+    fi
+    sleep 5
+  done
+}
+
 started=$(date +%s)
 while :; do
-  run="$(gh api "repos/$repo/commits/$head/check-runs?check_name=CodeRabbit" \
-    --jq '.check_runs | sort_by(.started_at) | last // empty | {status, conclusion, title: .output.title}' \
-    2>/dev/null || true)"
+  run="$(api "repos/$repo/commits/$head/check-runs?check_name=CodeRabbit" \
+    --jq '.check_runs | sort_by(.started_at) | last // empty | {status, conclusion, title: .output.title}')"
   if [[ -n "$run" ]] && [[ "$(jq -r .status <<<"$run")" == "completed" ]]; then
-    # HEAD に付いた CodeRabbit のレビュー（指摘が無ければ無い）
-    review="$(gh api "repos/$repo/pulls/$pr/reviews" --paginate \
-      --jq "[.[] | select(.user.login == \"coderabbitai[bot]\" and .commit_id == \"$head\")] | last // empty | {id, state, actionable: ((.body | capture(\"Actionable comments posted: (?<n>[0-9]+)\").n // \"0\") | tonumber)}" \
-      2>/dev/null || true)"
-    jq -cn --arg head "$head" --argjson run "$run" --argjson review "${review:-null}" \
+    if [[ "$(jq -r .conclusion <<<"$run")" != "success" ]]; then
+      jq -cn --arg head "$head" --argjson run "$run" '{result: "not_reviewed", head: $head, check: $run}'
+      exit 3
+    fi
+    # HEAD に付いた CodeRabbit のレビュー（指摘が無ければ null）。全ページを 1 つにまとめてから選ぶ。
+    review="$(api "repos/$repo/pulls/$pr/reviews" --paginate | jq -s --arg head "$head" '
+      add // [] | map(select(.user.login == "coderabbitai[bot]" and .commit_id == $head)) | last
+      | if . == null then null
+        else {id, state, actionable: ((.body | capture("Actionable comments posted: (?<n>[0-9]+)").n // "0") | tonumber)}
+        end')"
+    jq -cn --arg head "$head" --argjson run "$run" --argjson review "$review" \
       '{result: "done", head: $head, check: $run, review: $review}'
     exit 0
   fi
