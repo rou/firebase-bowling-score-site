@@ -3,7 +3,7 @@
    - ink / bg                ライト 18.3:1、ダーク 15.7:1
    - mute / bg・panel・sel   ライト 6.7〜7.6:1、ダーク 6.2〜8.4:1
    - accent / bg・sel        ライト 5.3〜5.9:1、ダーク 4.9〜6.7:1
-   - accent-ink / accent     ライト 5.9:1、ダーク 6.7:1（強調ボタンの文字）
+   - accent-ink / accent     ライト 5.9:1、ダーク 6.7:1（.btn-primary などの強調ボタンの文字。入力パッドのまとめたボタンは 011 から 0〜9 と同じ ink / panel）
    - wood-ink / wood         ライト 9.1:1、ダーク 7.5:1（見出しの帯） */
 :root {
   color-scheme: light dark;

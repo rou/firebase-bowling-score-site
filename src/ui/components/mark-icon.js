@@ -1,5 +1,6 @@
 // ストライク・スペアの絵（010 の FR-901・FR-912、research.md の R901・R902・R905）。
-// 色ではなく形で見分ける: ストライクは星、スペアは / の向きの三角。塗りは置かれた場所の文字の色（currentColor）。
+// 色ではなく形で見分ける: ストライクは左右の 2 つの三角（手書きの記録用紙の形。011 の R1001）、スペアは / の向きの三角。
+// 塗りは置かれた場所の文字の色（currentColor。011 で印も文字の色にした）。
 // SVG は createElementNS で作る（el() は HTML の要素を作るため。innerHTML は使わない）。パスは定数で、利用者の入力を含まない。
 import { el } from '../dom.js';
 
@@ -7,7 +8,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** @type {Record<'strike' | 'spare', string>} */
 const PATHS = {
-  strike: 'M12 1.6 L14.7 8.88 L22.46 9.2 L16.37 14.02 L18.47 21.5 L12 17.2 L5.53 21.5 L7.63 14.02 L1.54 9.2 L9.3 8.88 Z',
+  strike: 'M2 2 L12 12 L2 22 Z M22 2 L12 12 L22 22 Z',
   spare: 'M2 22 L22 22 L22 2 Z',
 };
 
