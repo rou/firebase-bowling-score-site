@@ -56,9 +56,11 @@ CodeRabbit の公式の文書（設定の項目の一覧、設定ファイルの
 
 ## R307: どのブランチの設定が使われるか
 
-- **Finding**: 既定（Auto）では、同じリポジトリの信頼できる作者の PR は、**PR の側（機能のブランチ）の** `.coderabbit.yaml` を使う。
+- **Finding**: 設定の読み込み元（管理画面で選ぶ。GitHub Cloud だけ）が既定の Auto のとき、同じリポジトリの信頼できる作者の PR は、**PR の側（機能のブランチ）の** `.coderabbit.yaml` を使う。
   フォークからの PR や、信頼できない作者の PR は、PR の base commit（向け先のブランチの、PR のもとになったコミット）の設定を使う。文書に「`.coderabbit.yaml` を足したり変えたりする
   信頼できる PR は、マージ前にその変更でレビューされる」とある。
+- 読み込み元を Default branch や Custom にすると、指定したブランチの最新のコミットのファイルを使う。このリポジトリは
+  Auto のままにする前提とする（contracts/coderabbit-config.md）。
 - **Consequence**: この機能の PR そのものが、新しい設定でレビューされる。SC-001・SC-002 は、この PR で最初に確かめられる
   （[quickstart.md](./quickstart.md)）。フォークからの PR は、その PR の base commit の設定を読む。したがって効くのは、base commit に設定が含まれたあと
   （`main` に向けた PR なら、`main` にマージしてから作った、または更新した PR。`main` 以外に向けた PR なら、そのブランチにも
@@ -81,5 +83,7 @@ CodeRabbit の公式の文書（設定の項目の一覧、設定ファイルの
 
 - **Finding**: リポジトリは公開（PUBLIC）。CodeRabbit の GitHub App はすでに入っている（PR #1 の `coderabbitai` のコメント）。
   追加の費用は無い前提（spec の Assumptions。料金の条件は確かめていない）。
+  PR #5 のレビューに「今のプランで使えるレビューは 1 時間に 10 回まで」と出た。push が短い間に重なると、上限に
+  かかってレビューが遅れることがある。
 - 設定ファイルに秘密の値は無い（FR-307）。Vite のビルドは `index.html` と `src/` から作り、`public/` 以外のリポジトリ直下のファイルを
   出力に含めない。`firebase.json` の `hosting.public` は `dist` なので、デプロイにも入らない（FR-308）。

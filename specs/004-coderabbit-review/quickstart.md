@@ -31,11 +31,18 @@ find dist -name '*coderabbit*' | wc -l   # 0 であること（`ls` は隠しフ
 
 ```bash
 head=$(gh pr view --json headRefOid --jq .headRefOid)
-gh api "repos/{owner}/{repo}/pulls/$(gh pr view --json number --jq .number)/reviews" \
-  --jq "[.[] | select(.user.login==\"coderabbitai[bot]\" and .commit_id==\"$head\")] | length"
+# (a) 最新のコミットに対するレビューの記録。一覧は 30 件ごとのページに分かれるので、--paginate で全ページを見る
+#     （--slurp は --jq と一緒に使えないので、ページごとに .[] で取り出して数える）
+gh api --paginate "repos/{owner}/{repo}/pulls/$(gh pr view --json number --jq .number)/reviews" \
+  --jq ".[] | select(.user.login==\"coderabbitai[bot]\" and .commit_id==\"$head\") | .id" | wc -l
+# (b) 要約のコメントが、最新のコミットまで見たと示しているか（「up to」のあとに短い形のハッシュが出る）
+gh pr view --json comments --jq '.comments[] | select(.author.login=="coderabbitai") | .body' \
+  | grep -c "up to.*${head:0:5}"
 ```
 
-期待: 1 以上（最新のコミットに対するレビューが終わっている）。この PR は新しい設定でレビューされる（R307）。
+期待: (a) が 1 以上、または (b) が 1 以上。指摘が無いとき、CodeRabbit はレビューの記録を作らず、要約のコメントだけで
+終わりを知らせることがある。そのため (a) が 0 なら (b) を見る。どちらも 0 なら、まだ終わっていない（処理中の表示だけ）。
+この PR は新しい設定でレビューされる（R307）。
 
 ## V2: 日本語で出る（C5、SC-002）
 
