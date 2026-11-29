@@ -97,3 +97,8 @@
 - `src/ui/dom.js` に `childList()`・`setChildren()` を足し、`replaceChildren(` の 15 か所を置き換えた。CLAUDE.md に決まりを足した。
 - 変えたあと: unit 223・rules 63・e2e 182 通過（2 スキップ）。
 - 手での確認の残り: T015（quickstart.md の「手での確認」の 1〜4）。
+
+## 2026-11-29 converge 1 周目
+
+- 件数: CRITICAL 0・HIGH 0・MEDIUM 0・LOW 0（Converged。tasks.md は変えていない）。手での確認の残り T015 は数えない。
+- 抜ける。
