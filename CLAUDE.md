@@ -33,6 +33,11 @@
 
 - コマンドはハイフン区切り: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` →
   `/speckit-analyze` → `/speckit-implement`
+- まとめて回すスキル（利用者が起動する。進み具合は `FEATURE_DIR/loop-log.md`、終わりは PushNotification で通知）:
+  - `/spec-loop <Issue 番号>`: `main` からブランチを切り、specify → clarify → plan → checklist → tasks → analyze。
+    clarify と analyze は High 0 件・Medium 1 件以下まで繰り返す。質問は毎回利用者に聞く。push はしない。
+  - `/impl-loop`: implement → converge（同じ基準まで）→ DRAFT の PR → CodeRabbit のレビューと対応を未対応 0 件まで
+    （最大 5 往復）。PR を Ready にする・マージ・デプロイはしない。
 - 仕様や計画を変えるときは、spec.md・plan.md・tasks.md・data-model.md の食い違いを残さない。
   変えたあとは `/speckit-analyze` で確かめる。
 - 憲章を変えるときは `/speckit-constitution` を使う。バージョン、改定履歴、Sync Impact Report を更新する。
