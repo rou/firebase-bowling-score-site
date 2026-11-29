@@ -119,3 +119,14 @@
     GitHub に条件付きの更新は無い。
 - 判定し直し: CHK006 — 満たす — data-model §5（spec-loop は準備のブロック、impl-loop は PR のコメント）。CHK014 — 満たす — R708 の追記、impl-loop の「記録」。印は [x] のまま。
 - テスト: test:unit・test:rules を通した。
+
+## 2026-11-29 impl-loop: レビュー 2 往復目（PR #16、678c005 へのレビュー）
+
+- 前回「対応しない」とした issue-status.mjs:175 は、CodeRabbit が理由を認めた（解決はしていない）。
+- 新しい指摘 2 件（Minor 2）。どちらも対応する。
+  - spec.md:142: US2・US3 の受け入れのシナリオと SC-703 が、impl-loop でも `loop-log.md` に記録するとしていた → FR-707 に合わせて
+    「spec-loop は loop-log.md、impl-loop は PR のコメント」にした。quickstart の V3 も合わせた。
+  - tasks.md:65: レビューを待つ段で止まると、終わりの PR のコメントが作られず記録が残らない → impl-loop の 4 の 3 で、更新の直後に PR に
+    結果を 1 つコメントする、にした（承認の範囲にも足した）。FR-707、data-model §5、契約 C5、R708、T010 を合わせた。PR #16 にも、#8 の結果をコメントした。
+- 判定し直し: CHK006 — 満たす — data-model §5。CHK014 — 満たす — R708 の追記。CHK016 — 満たす — SC-703 と quickstart の対応の表。
+  CHK019 — 満たす — 途中で止まっても PR のコメントに残る（R708）。印は [x] のまま。

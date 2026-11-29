@@ -20,7 +20,7 @@ $ARGUMENTS
 
 利用者がこのスキルを起動したことを、次の操作の承認とみなす:
 **今の機能のブランチへの push、DRAFT の PR の作成と本文の更新、PR のスレッドへの返信と、対応したスレッドの解決（resolve）、
-PR の `Closes #N` の Issue の Status を In review にすること（4 の 3）。**
+PR の `Closes #N` の Issue の Status を In review にすることと、その結果の PR へのコメント（4 の 3）。**
 
 次の操作はしない: force-push、`main` への push、マージ、PR を Ready にする、`firebase deploy`、Issue を閉じる。
 上の範囲の外の操作が要るときは、通知してから利用者に聞く。
@@ -86,7 +86,9 @@ PR の `Closes #N` の Issue の Status を In review にすること（4 の 3�
 3. 2 で PR を**新しく作ったときだけ**、本文の `Closes #N` と同じ番号で
    `node .claude/skills/spec-loop/issue-status.mjs <N> "In review"` を動かす。PR がすでにあって作らなかったときは動かさない。
    番号が拾えなかったときは動かさず、「Issue 番号が拾えなかったので飛ばした」を結果とする。結果は `loop-log.md` に書かず
-   （4 の 1 の push のあとなので。共通の決まりの「記録」）、7 の 1 の PR のコメントと 7 の 3 の報告に載せる。
+   （4 の 1 の push のあとなので。共通の決まりの「記録」）、**すぐに** PR に 1 つコメントする（`gh pr comment <PR> --body ...`。
+   本文は `Issue の Status: #N <from> → <to>` か `Issue の Status: #N 飛ばした（<message>）`、`hint` があれば続けて書く）。
+   5 で止まっても記録が残るように、レビューを待つ前に行う。7 の 1 の PR のコメントと 7 の 3 の報告にも載せる。
    途中で止まるときも、止まったことの報告に載せる。GitHub は、PR を Issue に結び付けると Issue を自動で In review にすることがあり、
    そのときの結果は「すでに『In review』なので、変えなかった」（`skipped`・`already`）になる。失敗ではない。
 4. デスクトップアプリで動いているなら、PR の監視の道具（`ccd_pr` の `get_status`／`bind_pr`）で PR を結び付けてよい。

@@ -46,4 +46,4 @@ node .claude/skills/spec-loop/issue-status.mjs abc "In progress"; echo $?   # �
 
 1. V2 の機能で `/impl-loop` を回す。
 2. DRAFT の PR を作った直後に、Issue の Status が In review になる（GitHub が先に In review にしていれば「すでにその値」と記録される）。
-3. `loop-log.md` の PR のブロックと最後の報告に、結果が出る。
+3. PR を作った直後に、PR に Status の結果のコメントが 1 つ付く。終わりの PR のコメントと最後の報告にも出る（`loop-log.md` には書かない）。

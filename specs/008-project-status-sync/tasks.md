@@ -62,7 +62,7 @@ description: "Task list for 008-project-status-sync"
 
 **Independent Test**: quickstart.md の V3
 
-- [x] T010 [US2] `.claude/skills/impl-loop/SKILL.md` の 4 の 2 に、PR を新しく作ったときだけ `node .claude/skills/spec-loop/issue-status.mjs <N> "In review"` を動かす手順を足す（N は PR の本文の `Closes #N` と同じ番号。拾えなければ動かさず記録する。PR がすでにあれば動かさない）。結果は data-model.md の 5 の形で、終わりの PR のコメントと報告に載せる（`loop-log.md` には書かない。PR #16 のレビューで改めた）。GitHub が先に In review にしていれば「すでにその値」になることを書く（契約 C3・C5、FR-702・FR-703、R707・R708）
+- [x] T010 [US2] `.claude/skills/impl-loop/SKILL.md` の 4 の 2 に、PR を新しく作ったときだけ `node .claude/skills/spec-loop/issue-status.mjs <N> "In review"` を動かす手順を足す（N は PR の本文の `Closes #N` と同じ番号。拾えなければ動かさず記録する。PR がすでにあれば動かさない）。結果は data-model.md の 5 の形で、更新の直後に PR に 1 つコメントし、終わりの PR のコメントと報告にも載せる（`loop-log.md` には書かない。PR #16 のレビューで改めた）。GitHub が先に In review にしていれば「すでにその値」になることを書く（契約 C3・C5、FR-702・FR-703、R707・R708）
 - [x] T011 [US2] `.claude/skills/impl-loop/SKILL.md` の「承認の範囲」に「対象の Issue の Status を In review にすること」を足し、共通の決まりに、結果が何でもループを続ける・質問も通知も足さない・戻さない・Done を付けない・ID を書かない、を spec-loop と同じ言葉で足す（契約 C4・C6・C7・C8、FR-714）
 - [x] T012 [US2] `.claude/skills/impl-loop/SKILL.md` の 7 の 3（報告）と 7 の 1 の PR のコメントに、Status の更新の結果を載せることを足す（`loop-log.md` の終わりのブロックには書かない。契約 C5、R708）
 

@@ -77,9 +77,10 @@ In review の選択肢が無ければ、Status は変えず（In progress のま
 **Acceptance Scenarios**:
 
 1. **Given** Status に In review の選択肢がある, **When** `/impl-loop` が DRAFT の PR を作る,
-   **Then** Status が In review になり、`loop-log.md` と最後の報告に残る。
+   **Then** Status が In review になり、その場で PR のコメントに結果が残り、終わりの PR のコメントと最後の報告にも出る
+   （impl-loop は push のあとなので `loop-log.md` には書かない。FR-707）。
 2. **Given** Status に In review の選択肢が無い, **When** DRAFT の PR を作る,
-   **Then** Status を変えず、「In review が無いので変えなかった」と記録・報告する。
+   **Then** Status を変えず、「In review が無いので変えなかった」と PR のコメントに記録し、報告する。
 3. **Given** PR がすでにあり、`/impl-loop` がそれを使う（新しく作らない）, **When** その段を通る,
    **Then** Status は変えない（DRAFT の PR を作った節目ではないため）。
 
@@ -88,13 +89,13 @@ In review の選択肢が無ければ、Status は変えず（In progress のま
 ### User Story 3 - Status を変えられなくても、ループは止まらない (Priority: P1)
 
 リポジトリで Issue の Status が使えない、トークンに権限が無い、選択肢が見つからない、通信や権限で更新が失敗した、
-などのとき、スキルは Status の更新だけを飛ばしてループを続ける。飛ばしたことと理由は、`loop-log.md` と最後の報告に出る。
+などのとき、スキルは Status の更新だけを飛ばしてループを続ける。飛ばしたことと理由は、記録（spec-loop は `loop-log.md`、impl-loop は PR のコメント。FR-707）と最後の報告に出る。
 権限が足りないときは、足す手順も報告に添える。
 
 **Why this priority**: Issue の完了の条件の 3 つ目。Issue の Status は public preview で、使えないリポジトリもある。
 
 **Independent Test**: Status の更新が失敗する状況（たとえば、存在しない選択肢の名前を探させる）で節目を通り、ループが止まらずに
-進み、`loop-log.md` と最後の報告に理由が出ることを確かめる。
+進み、記録（FR-707）と最後の報告に理由が出ることを確かめる。
 
 **Acceptance Scenarios**:
 
@@ -139,7 +140,7 @@ In review の選択肢が無ければ、Status は変えず（In progress のま
 - **FR-706**: Status を変えられないとき（Status が使えない、権限が無い、選択肢が無い、コマンドが失敗した、後戻りになる、
   Issue が閉じている）は、更新だけを飛ばし、ループを止めない。利用者に質問もしない。やり直しは繰り返さない。
 - **FR-707**: Status の更新の結果（変えた: 前後の値／飛ばした: 理由）を、記録（spec-loop はその段の `loop-log.md` のブロック。
-  impl-loop は push のあとなので `loop-log.md` には書かず、終わりの PR のコメント）と、ループの最後の
+  impl-loop は push のあとなので `loop-log.md` には書かず、更新の直後に PR に 1 つコメントし、終わりの PR のコメントにも載せる）と、ループの最後の
   報告に出す。
 - **FR-708**: 権限が足りないときの報告には、権限を足す手順を添える。同じ手順をスキルにも書く。
 - **FR-709**: Done はスキルでは付けない。Issue が閉じたときに GitHub が Done にすることに任せる。閉じた Issue の選択肢
@@ -167,7 +168,7 @@ In review の選択肢が無ければ、Status は変えず（In progress のま
   （手での操作 0 回）。
 - **SC-702**: `/impl-loop` が DRAFT の PR を作ると、Status が In review になる（手での操作 0 回）。
 - **SC-703**: Status を変えられない場合（使えない、権限が無い、選択肢が無い、失敗した、後戻りになる）のどれでも、ループは最後まで
-  進み、更新を飛ばしたことと理由が `loop-log.md` と最後の報告の両方に出る。
+  進み、更新を飛ばしたことと理由が、記録（spec-loop は `loop-log.md`、impl-loop は PR のコメント。FR-707）と最後の報告の両方に出る。
 - **SC-704**: スキルのファイルに、Issue や Status の選択肢の ID が 1 つも書かれていない。
 - **SC-705**: Status の更新のために、利用者への質問も、ループの停止も、1 回も増えない。
 
