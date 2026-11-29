@@ -1,0 +1,88 @@
+# spec-loop の記録
+
+## 2026-11-29 準備
+
+- Issue: #8「loop 系のスキルで Issue の Status（GitHub Projects）を自動で更新する」
+- ブランチ: `008-project-status-sync`（`main` の c529e83 から）
+- FEATURE_DIR: `specs/008-project-status-sync`
+- 利用者が決めたこと: 作業ツリーに残っていた `specs/007-compact-header/loop-log.md` の追記は捨てる。あわせて、impl-loop の
+  終わりの結果を `loop-log.md` に書かないようにする（ef2a616。PR のコメントだけを残す）。
+- specify 開始
+
+## 2026-11-29 specify
+
+- `spec.md` と `checklists/requirements.md`（16 項目すべて満たす）を作った。`.specify/feature.json` は 008 を指す。
+- 調べたこと: トークンにはすでに `project` スコープがある。rou にもリポジトリにも Project は 0 件で、Issue #8 もどの Project にも
+  載っていない。一方、リポジトリでは Issue そのものの Status（public preview）が使え、選択肢は Backlog / Todo / In progress /
+  In review / Done / Not planned / Duplicate。マージで閉じた #13・#9 は Done になっている。`gh issue edit` に Status の
+  指定は無い（gh 2.96.0）。GraphQL に `setIssueStatus` と `Repository.planningStatuses` がある。
+- 利用者が決めたこと: 「Issue が複数の Project に載っているとき」の問いに「Issue のステータスのみ変える」。Projects は使わず、
+  Issue そのものの Status を変える（Issue の文の Projects から変えた。Clarifications に記録）。
+- specify 終わり
+
+## 2026-11-29 clarify（1 周目）
+
+- 質問 1 件。Q: 打ち切り・失敗のとき Status を戻すか → A: そのまま残す（FR-713、Edge Cases に追記）。
+- 自分で直したこと: FR-703 の impl-loop の Issue 番号の出どころを、今の impl-loop が PR の `Closes #N` に使う spec.md の Input に
+  そろえた（loop-log.md からではなく）。FR-709 に「閉じた Issue の選択肢は付けない」を足した（impl-loop の「Issue を閉じない」と合わせる）。
+- 残り: High 0、Medium 0、Low 1（権限を足す手順をスキルと README のどちらに書くか。計画の段で決める）。
+- requirements.md: 16/16 のまま。
+- 抜ける（High 0・Medium ≤1）。
+
+## 2026-11-29 plan
+
+- 作ったもの: plan.md、research.md（R701〜R709）、data-model.md、contracts/issue-status-script.md（D1〜D15）、contracts/loop-skills.md（C1〜C8）、quickstart.md（V0〜V3）。
+- 調べたこと: GitHub の changelog（2026-11-23、Issue statuses の public preview）。「開いた PR を Issue に結び付けると In review になる」の
+  自動の動きがある。Status を変えるのに要る権限は文書に無いので、`viewerCanSetStatus` で確かめる（R705）。`project` スコープは要らない。
+- 決めたこと: 判定と読み書きは共有のスクリプト `.claude/skills/spec-loop/issue-status.mjs`（判定は純粋関数で Vitest の unit で確かめる。R706）。
+  権限を足す手順はスクリプトの `hint` と手順書に書き、README には書かない（R708。clarify の Low を片付けた）。
+- 憲章のチェック: 違反なし。依存の追加なし。
+
+## 2026-11-29 checklist
+
+- 作ったファイル: `checklists/review.md`（24 項目。テーマ: requirements の品質、PR のレビュー向け。節目・飛ばす条件・記録と報告・承認の範囲・スクリプトの判定）。
+  テーマは引数で決まっていたので、`speckit-checklist` の質問は出さなかった。
+- 直した所:
+  - spec.md の Key Entities: 「Issue の Status」を GitHub Projects の Status と別のものと定義（CHK010）。
+  - spec.md の Edge Cases: DRAFT の PR を作った時点で GitHub が自動で In review にしていた場合は「すでにその値」（CHK013）。
+  - spec.md の FR-714 を足した: 2 つのスキルの承認の範囲に、Status を変えることを明記する（CHK021）。contracts/loop-skills.md の C8 に FR-714 を足した。
+  - quickstart.md に「成功の基準と確かめ方の対応」の表を足した（SC-705 の確かめ方を含む。CHK016）。
+- 判定:
+  - CHK001 — 満たす — FR-701（ブランチを切ったあと・specify の前）、契約 C1（1 の 4）
+  - CHK002 — 満たす — FR-702、US2 の AS3
+  - CHK003 — 満たす — FR-703（spec.md の Input の `Closes #N`、拾えなければ飛ばして記録）
+  - CHK004 — 満たす — FR-706 の列挙、data-model §3・§4
+  - CHK005 — 満たす — R705（`gh auth refresh -h github.com -s repo`、fine-grained は Issues の Read and write）
+  - CHK006 — 満たす — data-model §5、R708、契約 C5
+  - CHK007 — 満たす — Edge Cases（開いた選択肢の表示順）、R704
+  - CHK008 — 満たす — Edge Cases、R703、data-model §2
+  - CHK009 — 満たす — 契約 issue-status-script の終了コード（引数の誤りだけ 2）、契約 C4
+  - CHK010 — 直して満たした — Key Entities に Projects の Status との違いを足した
+  - CHK011 — 満たす — 背景・Clarifications・Assumptions、R701・R703・R705
+  - CHK012 — 満たす — FR-709 の理由、R704
+  - CHK013 — 直して満たした — Edge Cases に自動の In review を足した。R707
+  - CHK014 — 満たす — R708（impl-loop は 4 のブロックに書く）、契約 C5
+  - CHK015 — 満たす — R706、plan の Source Code、契約 C1・C3
+  - CHK016 — 直して満たした — quickstart の対応の表
+  - CHK017 — 満たす — 契約 issue-status-script の D1〜D15
+  - CHK018 — 満たす — US1 の AS2、契約 C1
+  - CHK019 — 満たす — FR-701（再開では変えない）、FR-713、契約 C2・C6
+  - CHK020 — 満たす — Edge Cases（preview の変更）、契約 D14
+  - CHK021 — 直して満たした — FR-714 を足した。R709、契約 C8
+  - CHK022 — 満たす — FR-710、SC-705、plan の Performance Goals（読む 1 回・書く 0〜1 回）
+  - CHK023 — 満たす — plan の Technical Context（gh 2.96 以上・Node 20 以上、依存を足さない）、FR-712
+  - CHK024 — 満たす — Assumptions の 1 つ目
+- 判定し直し: 直した所が根拠に入る CHK004・CHK011・CHK019 を見直した。変わらず満たす。
+- 承認: review.md 24/24（利用者に聞いた項目なし）。requirements.md は 16/16 のまま（FR-714 を足しても実装の詳細は入っていない）。
+
+## 2026-11-29 tasks
+
+- tasks.md を作った（T001〜T020。Setup 1、Foundational 4、US1 4、US2 3、US3 2、Polish 6）。手での確認は T019・T020。
+
+## 2026-11-29 analyze（1 周目）
+
+- CRITICAL 0、HIGH 0、MEDIUM 0、LOW 3。checklists の未チェック 0 件（requirements.md 16/16、review.md 24/24）。
+  - I1（LOW）: T012 は Status の結果を PR のコメントにも載せるが、契約 C5・R708 は loop-log.md と最後の報告だけ。
+  - D1（LOW）: D15 のテストが T002 と T014 で重なる。
+  - C1（LOW）: FR-704・FR-709 の番号がタスクに無い（中身は T008 の C7、T003 の D6 で受け持つ）。
+- 抜ける（基準を満たした）。LOW は繰り越し（直していないので、判定し直しは無し）。
