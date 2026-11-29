@@ -87,9 +87,13 @@ test('設定の誤りの間の投球は送信待ちに残り、直して読み�
   await page.goto(`/#/e/${eventId}/input/l1`);
   await expect(page.locator('[data-testid="pad-head"] b')).toHaveText('山田 健');
   await expect(authBar(page)).toBeVisible({ timeout: 5000 });
+  // 「詳しく」を開いてから投球しても、帯の文は作り直されず、開いたまま（T020）
+  await authBar(page).getByText('詳しく').click();
+  await authBar(page).evaluate((node) => { node.dataset.marker = 'same'; });
   await page.locator('.keys button[data-pins="7"]:not(.big)').click();
   await expect(page.locator('[data-status="pending"]')).toHaveText('⏳ 送信待ち 1 件');
-  await expect(authBar(page)).toBeVisible();
+  await expect(authBar(page)).toHaveAttribute('data-marker', 'same');
+  await expect(authBar(page).locator('[data-testid="auth-hint"]')).toBeVisible();
 
   // 設定を直した（横取りをやめた）あと、「読み込み直す」を押す
   await page.unroute(SIGN_UP);

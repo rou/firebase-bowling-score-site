@@ -57,3 +57,8 @@
 - T001〜T015・T017・T018 を終えた。新しいモジュールは `src/data/auth-errors.js`・`src/data/auth-status.js`（`authStatus` の 1 つだけの実体もここ。UI が `firebase.js` を読まないため）。
 - テスト: test:unit 187 件通る、test:rules 63 件通る、test:e2e 112 件通る・2 件スキップ（もとからある ranking の、iPad 横向きだけのテスト）。新しい画面のテストは tests/e2e/auth-config-error.spec.js の 7 件。
 - 手での確認の残り: T016（本番で `accounts:signUp` の `error.message` を確かめ、Authentication を始めて匿名を有効にし、research.md の R408 に書く）、T019（360px・768px、ライト・ダークでの帯の見た目、README の手順での新しいプロジェクトの確かめ）。
+
+## 2026-11-29 converge 1 周目
+
+- CRITICAL 0、HIGH 0、MEDIUM 0、LOW 1（F1: 帯の `role="alert"` を描き直すたびに作り直していた）。基準は満たすが、手間が小さいので T020 として足して直した。
+- テスト: test:unit 187、test:rules 63、test:e2e 112 通る・2 スキップ（もとから）。

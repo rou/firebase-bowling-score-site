@@ -133,3 +133,9 @@ T015 README.md
 1. **MVP**: Phase 1・2 と US1。本番の不具合（理由が出ず、やり直し続ける）がこれで直る
 2. US2 で、通信できないときのふるまいが壊れていないことを固める
 3. US3 の README と手作業で、本番を直し、ほかの人が同じ所でつまずかないようにする
+
+---
+
+## Phase 7: Convergence
+
+- [X] T020 状態の帯の識別の失敗の要素（`role="alert"`）を、`識別の状態.phase` と `識別の状態.code`（data-model.md）が変わらない間は使い回し、送信待ちなどで描き直すたびに読み上げが繰り返されたり「詳しく」の焦点が失われたりしないようにする。画面のテストで、投球のあとも同じ要素のままで「詳しく」が開いたままなことを確かめる。src/ui/components/status-bar.js、tests/e2e/auth-config-error.spec.js per FR-404 (partial)
