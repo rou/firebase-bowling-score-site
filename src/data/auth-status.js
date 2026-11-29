@@ -55,6 +55,16 @@ export function createAuthStatus() {
     },
 
     /**
+     * 識別が済んだあとで失われた（onAuthStateChanged が null を知らせた）。ready のときだけ signing-in に戻し、
+     * またやり直せるようにする。設定の誤りなどでは何もしない
+     */
+    lost() {
+      if (state.phase !== 'ready') return;
+      delay = FIRST_DELAY_MS;
+      set({ phase: 'signing-in', code: null, cause: null, failures: 0 });
+    },
+
+    /**
      * 失敗を記録し、次にやり直すまでのミリ秒を返す。やり直さないときは null
      * @param {unknown} code
      * @returns {number | null}

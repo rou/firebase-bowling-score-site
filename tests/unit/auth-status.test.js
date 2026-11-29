@@ -91,6 +91,37 @@ describe('createAuthStatus', () => {
     expect(s.canRetry()).toBe(false);
   });
 
+  it('識別が済んだあとで失われたら（lost）、signing-in に戻り、またやり直せる', () => {
+    const s = createAuthStatus();
+    s.failed(NET); s.failed(NET);
+    s.succeeded();
+    const fn = vi.fn();
+    s.subscribe(fn);
+    s.lost();
+    expect(s.get()).toEqual({ phase: 'signing-in', code: null, cause: null, failures: 0 });
+    expect(s.canRetry()).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(s.failed(NET)).toBe(1000);
+  });
+
+  it('lost は config-error・signing-in・unknown-error では何もしない', () => {
+    const s = createAuthStatus();
+    const fn = vi.fn();
+    s.subscribe(fn);
+    s.lost();
+    expect(s.get().phase).toBe('signing-in');
+    s.failed(ODD); s.failed(ODD); s.failed(ODD);
+    fn.mockClear();
+    s.lost();
+    expect(s.get().phase).toBe('unknown-error');
+    s.failed(CONFIG);
+    fn.mockClear();
+    s.lost();
+    expect(s.get().phase).toBe('config-error');
+    expect(s.canRetry()).toBe(false);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
   it('購読の解除', () => {
     const s = createAuthStatus();
     const fn = vi.fn();

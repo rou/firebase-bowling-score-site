@@ -28,6 +28,7 @@ export class AuthConfigError extends Error // code: 'auth-config'、authCode: �
 //   get()                  → { phase, code, cause, failures }（data-model.md）
 //   subscribe(fn)          → 解除の関数。状態が変わるたびに fn(state)
 //   succeeded()            → ready にする。間隔を 1 秒に戻す
+//   lost()                 → ready のときだけ signing-in に戻す（識別が失われたとき）。ほかの状態では何もしない
 //   failed(code)           → 失敗を記録し、次にやり直すまでのミリ秒を返す。やり直さないときは null
 //   canRetry()             → config-error と ready のとき false（online の合図でやり直すかの判定）
 //   waitForAuth(ready)     → ready（authReady の Promise）で解決。config-error になったら（すでになっていれば、すぐ）

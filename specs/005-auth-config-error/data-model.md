@@ -26,7 +26,10 @@ signing-in ──分からない失敗（同じコードで 3 回目）▶ unkno
 unknown-error ──成功──────────────────────────▶ ready（表示を消す）
 unknown-error ──設定の誤り────────────────────▶ config-error
 unknown-error ──一時的な失敗・別のコード───────▶ signing-in（failures を数え直す）
+ready ──識別が失われた（lost）──────────────────▶ signing-in（間隔を 1 秒に戻し、やり直す）
 ```
 
 - 保存済みの識別がある端末は、初めから `ready` になる（`onAuthStateChanged` が利用者を返す）。
-- `ready` から、ほかの状態には移らない（このアプリは識別を捨てない）。
+- `ready` から移るのは、識別が失われたとき（`onAuthStateChanged` が `null` を知らせたとき）だけで、`signing-in` に戻る。
+  このアプリは自分で識別を捨てない（`signOut` を呼ばない）が、セッションが無効になったり、別のタブでサイトのデータが
+  消されたりすると起きる。

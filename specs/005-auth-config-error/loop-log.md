@@ -62,3 +62,7 @@
 
 - CRITICAL 0、HIGH 0、MEDIUM 0、LOW 1（F1: 帯の `role="alert"` を描き直すたびに作り直していた）。基準は満たすが、手間が小さいので T020 として足して直した。
 - テスト: test:unit 187、test:rules 63、test:e2e 112 通る・2 スキップ（もとから）。
+
+## 2026-11-29 PR
+
+- DRAFT の PR #10 を作った（`baa8f8e` まで push）。

@@ -114,8 +114,8 @@
   `accounts:signUp` が 400 を返す。コードは `auth/configuration-not-found`（`CONFIGURATION_NOT_FOUND`）の見込み。
   始めたうえで匿名ログインだけが無効なら `auth/admin-restricted-operation` になる。
 - 直し方: Firebase コンソールの Authentication で「始める」を押し、「ログイン方法」で「匿名」を有効にする。
-- 残り（tasks.md の手作業のタスク）: 直す前に、400 のレスポンス本文の `error.message` で、どちらのコードだったかを確かめて
-  ここに書く。直したあと、本番の URL で識別が済み、イベントを作れることを確かめる。
+- 残り（tasks.md の T016）: 直す前に、400 のレスポンス本文の `error.message` で実際のコードを確かめ（上の 2 つに限らない）、
+  そのままここに書く。R402 の表でそのコードの原因を決めて直す。直したあと、本番の URL で識別が済み、イベントを作れることを確かめる。
 - README の手順 1 の 2 に、「Authentication を始める（『始める』を押す）」ことを、はっきり書く（FR-409 の (a)）。
 
 ## R409. 読み書きの回数

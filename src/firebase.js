@@ -58,7 +58,11 @@ onAuthStateChanged(auth, (user) => {
   if (user) {
     authStatus.succeeded();
     resolveReady(user.uid);
-  } else trySignIn();
+  } else {
+    // 済んだあとで失われたとき（セッションが無効になった、別のタブでサイトのデータが消された、など）も、もう一度識別する
+    authStatus.lost();
+    trySignIn();
+  }
 });
 
 if (typeof window !== 'undefined') {
