@@ -174,3 +174,31 @@ test('「保存しました」の通知が出たままでも、最後までス�
   await footer(page).getByRole('link', { name: '参加用 QR', exact: true }).click({ timeout: 5000 });
   await expect(page).toHaveURL(new RegExp(`#/e/${id}/share$`));
 });
+
+// US2: 複数行・複数件の通知でも、フッターのリンクが隠れない（FR-604b、R609。PR #15 のレビュー）
+test('通知が複数行・複数件になっても、最後までスクロールすればフッターのリンクは通知より上に出る', async ({ page }) => {
+  const id = await seed();
+  await page.goto(`/#/e/${id}/admin`);
+  await ready(page);
+  await page.getByRole('button', { name: 'イベントを保存' }).click();
+  await expect(page.locator('#toasts .toast')).toContainText('保存しました');
+  // 長い文の通知を 2 件足して、通知の高さを増やす（通知の決まった見た目のまま）
+  await page.evaluate(() => {
+    const host = document.getElementById('toasts');
+    const base = host.querySelector('.toast');
+    for (let i = 0; i < 2; i++) {
+      const t = base.cloneNode(true);
+      t.querySelector('.toast-msg').textContent = 'ℹ ほかの端末の入力で置き換わりました。山田 健 さんのゲーム 2 の 5 フレーム目です。';
+      t.setAttribute('data-key', `extra-${i}`);
+      host.append(t);
+    }
+  });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(100);
+  const top = await page.locator('#toasts .toast').evaluateAll((ns) => Math.min(...ns.map((n) => n.getBoundingClientRect().top)));
+  const link = await footer(page).getByRole('link', { name: '参加用 QR', exact: true }).boundingBox();
+  expect(link.y + link.height, 'リンクはいちばん上の通知より上').toBeLessThanOrEqual(top + 0.5);
+  await footer(page).getByRole('link', { name: '参加用 QR', exact: true }).click({ timeout: 5000 });
+  await expect(page).toHaveURL(new RegExp(`#/e/${id}/share$`));
+});

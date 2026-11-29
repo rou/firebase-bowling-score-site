@@ -42,8 +42,9 @@
 - 画面に固定しない。`main` の後に置き、`position` を付けない（R602）。入力画面では、最後までスクロールしたとき
   入力パッドの下に出る（FR-603）。
 - 上端に区切りの線（`--line`）、左右の余白は `main` と同じ（`max(16px, env(safe-area-inset-left))`）。
-- リンクの下に著作権の表示（`--mute`、16px）。下の余白は `calc(96px + env(safe-area-inset-bottom))` にして、通知が 1 件
-  出ていても、最後までスクロールすればリンクが通知より上に出るようにする（FR-604b、research.md の R609）。
+- リンクの下に著作権の表示（`--mute`、16px）。下の余白は `calc(max(96px, var(--toasts-h, 0px) + 16px) + env(safe-area-inset-bottom))`
+  にして（`--toasts-h` は出ている通知の全体の高さ。`main.js` が書く）、通知が何行・何件でも、最後までスクロールすればリンクが通知より
+  上に出るようにする（FR-604b、research.md の R609）。
 
 ## 3. ゲームの切り替え（`gameTabs(gameCount, selected, onSelect)`）
 

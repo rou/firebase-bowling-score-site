@@ -161,3 +161,9 @@ T012 src/styles/layout.css の .seg-label・.seg-num
 3. US1 で上部を 2 つにし、ゲームの切り替えを番号にする → Issue の目的を満たす最小の形（MVP は US2 ＋ US1）
 4. US3・US4 で、入力パッドとの関係と読み上げを、テストで固める
 5. Phase 7 で、a11y のテストの対象の追加、001 の契約への参照、全テスト、手での確認
+
+---
+
+## Phase 8: PR #15 のレビューへの対応
+
+- [X] T023 [US2] 複数行・複数件の通知でもフッターのリンクが隠れないよう、`src/main.js` で `#toasts` の高さを `ResizeObserver` で `--toasts-h` に書き、`src/styles/layout.css` の `.pagefoot` の下の余白を `max(96px, var(--toasts-h) + 16px)` にする。`tests/e2e/compact-header.spec.js` にテストを先に足し、`playwright.config.js` の `layoutSpecs` に `compact-header` を足して幅 360px・768px でも動かす（FR-604b、research.md の R609）

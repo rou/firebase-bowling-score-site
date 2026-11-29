@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // 画面のテスト（research.md の R17）。
 // - iphone-se / ipad-portrait / ipad-landscape: 利用者が指定した 3 つの画面サイズ
 // - w360 / w768: 憲章の品質ゲート（幅 360px と 768px）の確認。レイアウトのテストだけを動かす
-const layoutSpecs = /(viewer-layout|a11y-theme)\.spec\.js/;
+const layoutSpecs = /(viewer-layout|a11y-theme|compact-header)\.spec\.js/;
 
 // テスト用のアプリは、開発用（5173・4173）とは別のポートで起動し、Emulator 専用の demo の値を渡す。
 // 環境変数は .env* のファイルより優先されるので、ファイルに本番の値があっても、テストの準備（fixtures.js の

@@ -37,8 +37,8 @@
 .pagefoot {
   max-width: 1280px; margin: 0 auto;
   border-top: 1px solid var(--line);
-  /* 下の余白は、閉じるまで残る通知 1 件より大きくする（007 の R609） */
-  padding: 8px max(16px, env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom));
+  /* 下の余白は、閉じるまで残る通知より大きくする。--toasts-h は main.js が出ている通知の高さから決める（007 の R609） */
+  padding: 8px max(16px, env(safe-area-inset-left)) calc(max(96px, var(--toasts-h, 0px) + 16px) + env(safe-area-inset-bottom));
 }
 .pagefoot:empty { display: none; }
 .pagefoot nav { display: flex; flex-wrap: wrap; gap: 8px; }

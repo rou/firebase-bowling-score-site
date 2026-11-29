@@ -91,3 +91,15 @@
 ## 2026-11-29 converge 1 周目
 
 - 件数: CRITICAL 0・HIGH 0・MEDIUM 0・LOW 0（converged。tasks.md は変えない）。基準を満たしたので抜ける。
+
+## 2026-11-29 PR
+
+- DRAFT の PR #15 を作った（https://github.com/rou/firebase-bowling-score-site/pull/15）。CodeRabbit のレビューを待つ。
+
+## 2026-11-29 PR #15 レビュー 1 往復目
+
+- CodeRabbit の指摘 2 件（どちらも Minor）。どちらも対応した。
+  - `checklists/review.md` の CHK005: 項目の文を「2 つのリンクと著作権の表示だけ」に直した（実装中に FR-604b を足したため）。判定し直し: CHK005 — 満たす — Assumptions（2 つのリンクと著作権の表示だけ）、FR-604b。印は [x] のまま（項目の文はエージェントがレビューに沿って直した）。
+  - 複数行・複数件の通知がフッターのリンクを覆う: `main.js` が `#toasts` の高さを `ResizeObserver` で `--toasts-h` に書き、`.pagefoot` の下の余白を `max(96px, --toasts-h + 16px)` にした。テストを先に足して失敗を確かめた。spec の FR-604b、research.md の R609、契約の §2、tasks.md の T023 を直した。幅 360px・768px の画面のテストにも compact-header を足した。
+  - 判定し直し: CHK006・CHK012 — 満たす — FR-604a・FR-604b と契約の §2 が一致。印は [x] のまま。
+- テスト: test:unit 189 passed、test:rules 63 passed、test:e2e 152 passed・2 skipped。
