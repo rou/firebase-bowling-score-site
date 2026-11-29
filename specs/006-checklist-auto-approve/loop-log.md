@@ -77,3 +77,10 @@
   - 7 の 2: requirements.md のために spec.md を直したら、抜ける条件の判定の前に「判定し直し」をする。
   - 7 の「判定し直し」: 満たさなくなった項目を直すのに利用者の判断が要るなら、5 の 2 の 4 と同じく聞く（US1 シナリオ 4・R506 もそろえた）。
 - test:unit 189 passed、test:rules 63 passed。
+
+## 2026-11-29 PR #14 レビュー 3 往復目
+
+- CodeRabbit の指摘 2 件（Major 1、Minor 1）。どちらも対応した:
+  - 7 の 2: requirements.md のために spec.md を直したら、判定し直しのあと analyze をもう 1 周する（直す前の件数で抜けない）。
+  - 7 の「判定し直し」: `[x]` に戻す直前に記録とファイルを見比べ、利用者が外した項目は戻さずに聞く。
+- test:unit 189 passed、test:rules 63 passed。
