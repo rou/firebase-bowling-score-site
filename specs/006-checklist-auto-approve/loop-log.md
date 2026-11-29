@@ -55,3 +55,7 @@
 
 - 結果: tasks_appended。MEDIUM 2（F1: 利用者が外した `[x]` を見分けるのが再開のときだけ、F2: `[ ]` のまま残すと決めたとき analyze が 4 周回ってしまう）。Phase 7 に T014・T015 を足した。
 - implement で T014・T015 をこなした（spec-loop/SKILL.md の 5 の 2 の 5 と 7 の 2）。test:unit 189 passed、test:rules 63 passed。
+
+## 2026-11-29 converge 2 周目
+
+- 結果: converged（指摘 0）。手での確認の残り: T013。
