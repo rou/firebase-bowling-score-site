@@ -82,7 +82,8 @@ In review の選択肢が無ければ、Status は変えず（In progress のま
 2. **Given** Status に In review の選択肢が無い, **When** DRAFT の PR を作る,
    **Then** Status を変えず、「In review が無いので変えなかった」と PR のコメントに記録し、報告する。
 3. **Given** PR がすでにあり、`/impl-loop` がそれを使う（新しく作らない）, **When** その段を通る,
-   **Then** Status は変えない（DRAFT の PR を作った節目ではないため）。
+   **Then** Status は変えない（DRAFT の PR を作った節目ではないため）。報告には「PR がすでにあったので変えなかった」と書く。
+   PR 番号を渡して再開したときは、PR のコメントに残った Status の結果を報告に使う。
 
 ---
 

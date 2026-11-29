@@ -8,7 +8,7 @@
 |---|---|---|
 | C1 | spec-loop の 1 の 4（ブランチを切って `loop-log.md` を作ったあと、specify の前）で、渡した各 Issue について `issue-status.mjs <N> "In progress"` を動かす。1 つが失敗しても、ほかも動かす | FR-701 |
 | C2 | spec-loop の再開（1 の 2）では動かさない | FR-701 |
-| C3 | impl-loop の 4 で、PR を新しく作ったときだけ、`Closes #N` の Issue について `issue-status.mjs <N> "In review"` を動かす。PR がすでにあった・番号が拾えないときは動かさない（拾えないときは記録する） | FR-702・FR-703 |
+| C3 | impl-loop の 4 で、PR を新しく作ったときだけ、`Closes #N` の Issue について `issue-status.mjs <N> "In review"` を動かす。PR がすでにあった・番号が拾えないときは動かさない（どちらも、動かさなかった理由を結果として報告に載せる）。PR 番号を渡して再開したときも動かさず、報告には PR のコメントの `Issue の Status:` の行を使う | FR-702・FR-703 |
 | C4 | 結果の JSON をそのまま判断に使い、`result` が何でもループを続ける。Status のために質問も通知も足さない | FR-706・FR-710 |
 | C5 | 結果を [data-model.md](../data-model.md) の 5 の形で、記録（spec-loop は準備の段の `loop-log.md` のブロック。impl-loop は push のあとなので `loop-log.md` には書かず、更新の直後に PR に 1 つコメントする）に書き、最後の報告（spec-loop の 8 の 3、impl-loop の 7 の 3 と、impl-loop の 7 の 1 の PR のコメント）にも出す。`hint` があれば添える | FR-707・FR-708 |
 | C6 | 打ち切り・失敗で終わるときも Status を戻さない。報告に、そのときの Status を書く | FR-713 |

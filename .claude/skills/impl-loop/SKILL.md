@@ -15,6 +15,8 @@ $ARGUMENTS
 空なら最初から。PR 番号があれば、その PR のレビューを待つところ（手順 5）から再開する。
 レビューの途中で止まっていることがあるので、手順 6 へ直接は進まない（`open-threads.sh` は、レビューの途中でも
 `open_count: 0` を返す）。
+再開したときは 4 を通らないので、Issue の Status は変えない。7 の 1・7 の 3 に載せる Status の結果は、PR のコメントのうち
+`Issue の Status:` で始まる行を `gh pr view <PR> --json comments` で読んで使う（見つからなければ「この実行では Status を扱っていない」と書く）。
 
 ## 承認の範囲
 
@@ -84,7 +86,8 @@ PR の `Closes #N` の Issue の Status を In review にすることと、そ�
    - 手での確認の残り（チェックボックスで）
    - 末尾にシステムが指定する署名
 3. 2 で PR を**新しく作ったときだけ**、本文の `Closes #N` と同じ番号で
-   `node .claude/skills/spec-loop/issue-status.mjs <N> "In review"` を動かす。PR がすでにあって作らなかったときは動かさない。
+   `node .claude/skills/spec-loop/issue-status.mjs <N> "In review"` を動かす。PR がすでにあって作らなかったときは動かさず、
+   「PR がすでにあったので変えなかった」を結果とする（PR へのコメントはしない。7 の 1・7 の 3 に載せる）。
    番号が拾えなかったときは動かさず、「Issue 番号が拾えなかったので飛ばした」を結果とする。結果は `loop-log.md` に書かず
    （4 の 1 の push のあとなので。共通の決まりの「記録」）、**すぐに** PR に 1 つコメントする（`gh pr comment <PR> --body ...`。
    本文は `Issue の Status: #N <from> → <to>` か `Issue の Status: #N 飛ばした（<message>）`、`hint` があれば続けて書く）。
