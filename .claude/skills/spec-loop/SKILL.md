@@ -34,9 +34,11 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
   利用者が決めたこと）。中断や文脈の要約のあとに再開するときは、最初にこれを読み、終わった段は飛ばす。
 - **上限**: clarify 3 周、analyze 4 周。上限に届いても基準を満たさなければ、そこで止め、残りの指摘を添えて通知する。
 - **機能のディレクトリ**: 環境変数 `SPECIFY_FEATURE_DIRECTORY` は `.specify/feature.json` より優先され、`feature.json` も
-  書き換える。新しく始めるときも再開のときも、speckit のスクリプトを動かす Bash の呼び出しごとに、この値が空か
-  `FEATURE_DIR` と同じであることを確かめる（違えば `unset SPECIFY_FEATURE_DIRECTORY` するか合わせる。Bash の呼び出しの
-  間で環境変数は引き継がれない）。
+  書き換える。新しく始めるときも再開のときも、`FEATURE_DIR` が決まったあと（1 の 2 または 4）は、speckit のスクリプトを
+  動かす Bash の呼び出しごとに `SPECIFY_FEATURE_DIRECTORY=<FEATURE_DIR>` を付けて動かす（例:
+  `SPECIFY_FEATURE_DIRECTORY=specs/005-foo .specify/scripts/bash/check-prerequisites.sh --json`）。空のままにすると
+  `feature.json` を読むので、質問を待つ間に同じ作業ツリーで別の speckit が `feature.json` を書き換えると、別の機能を
+  変えてしまう。Bash の呼び出しの間で環境変数は引き継がれないので、毎回付ける。
 - 失敗したコマンドを成功と偽らない。数回直して駄目なら止めて、試したことと仮説を報告し、通知する。
 
 ## 手順
