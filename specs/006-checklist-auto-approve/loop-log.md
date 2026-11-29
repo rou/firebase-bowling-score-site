@@ -1,0 +1,43 @@
+# spec-loop の記録
+
+## 2026-11-29 準備
+
+- Issue: #9「spec-loop: カスタムのチェックリストの承認を自動にできるようにする」
+- ブランチ: `006-checklist-auto-approve`
+- FEATURE_DIR: `specs/006-checklist-auto-approve`
+- 段: specify 開始
+
+## 2026-11-29 specify 終わり
+
+- `spec.md` と `checklists/requirements.md` を作った（品質チェックは全項目を満たす）。FR-501〜FR-512、SC-501〜SC-505。
+- [NEEDS CLARIFICATION] は無し。仮定: 手での承認を選ぶ引数は設けない（Assumptions）。
+- `.specify/feature.json` は `specs/006-checklist-auto-approve` を指す。
+
+## 2026-11-29 clarify 1 周目
+
+- 質問 2 問。利用者が決めたこと:
+  - 毎回自動で `[x]` にする。手での承認を選ぶ引数は設けない（Assumptions）。
+  - 終わりの報告は、要約（件数）と直して満たした項目だけ。全項目は `loop-log.md` を示す（FR-505、US2 のシナリオ 2）。
+- 残り: High 0、Medium 0（Low: CLAUDE.md を変えるかどうかは計画で決める）。抜ける。
+
+## 2026-11-29 plan
+
+- `plan.md`・`research.md`（R501〜R508）・`data-model.md`・`contracts/spec-loop-checklist-approval.md`（C1〜C9）・`quickstart.md` を作った。憲章の違反は無い。
+- 変えるのは `.claude/skills/spec-loop/SKILL.md` と `CLAUDE.md` だけ。speckit の各スキルと `/impl-loop` は変えない（R505 で、未チェック 0 件なら両方の確かめで止まらないことを確かめた）。
+
+## 2026-11-29 checklist
+
+- `checklists/review.md`（16 項目、PR のレビュー向け、要件の質: 委任の範囲・記録の形・判定し直しと例外・impl-loop との関係）を作った。テーマ等は入力で決まっていたので、speckit-checklist の質問は無し。
+- 照らして足りなかった所を直した: FR-508 に「任せるのは判定と [x] 付けの両方」（CHK001）、FR-504 に判定「利用者に聞いた」（CHK006）、Edge Cases に「利用者に聞いた項目の答え」（[ ] のまま残すなら打ち切り）と data-model・C3 をそろえた（CHK013）。
+- 判定: CHK001 直して満たした（FR-508・R501）／CHK002 満たす（FR-503・FR-508・FR-509）／CHK003 満たす（Edge Cases）／CHK004 満たす（R501）／CHK005 満たす（R508）／CHK006 直して満たした（FR-504・data-model）／CHK007 満たす（FR-505・US2・R507・C5）／CHK008 満たす（FR-506・R502）／CHK009 満たす（data-model）／CHK010 満たす（FR-507・R506）／CHK011 満たす（FR-509・R504）／CHK012 満たす（Edge Cases）／CHK013 直して満たした（Edge Cases・data-model・C3）／CHK014 満たす（FR-510・R505）／CHK015 満たす（FR-511・FR-512・plan）／CHK016 満たす（Assumptions・quickstart）。
+- このブランチの spec-loop は旧手順なので、利用者に 4 問で承認を求めた。利用者が 16/16 を承認 → [x]。
+
+## 2026-11-29 tasks
+
+- `tasks.md` を作った（T001〜T013。Setup 1、Foundational 2、US1 3、US2 3、US3 1、Polish 3）。手での確認は T013（次の spec-loop と impl-loop）。
+
+## 2026-11-29 analyze 1 周目
+
+- CRITICAL 0、HIGH 0、MEDIUM 1、LOW 3。チェックリストの未チェック 0 件（requirements 16/16、review 16/16）。基準を満たしたので抜ける。
+- 残した MEDIUM: I1（spec の US2 シナリオ 1 の判定が 2 種類で、FR-504 の 3 種類と合わない）。直すと CHK006 の承認を求め直すことになるので、実装のときに直す。
+- LOW: U1（打ち切りの通知の文の例が無い）、A1（V1〜V3 はマージ後の手作業）、P1（再開で checklist をやり直すと項目が追記されうる。範囲の外）。
