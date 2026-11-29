@@ -26,8 +26,11 @@ npm run test:unit && npm run test:rules && npm run test:e2e
 
 ## V2: 未チェックが 0 件（C9、SC-502）
 
+確かめる機能のディレクトリに置き換えて動かす（例は 006。山括弧のまま動かすと、シェルがリダイレクトとして読む）:
+
 ```bash
-grep -c '^\s*- \[ \]' specs/<NNN>-*/checklists/*.md   # すべて 0
+FEATURE_DIR=specs/006-checklist-auto-approve
+grep -c '^\s*- \[ \]' "$FEATURE_DIR"/checklists/*.md   # すべて 0
 ```
 
 ## V3: `/impl-loop` で止まらない（SC-504）

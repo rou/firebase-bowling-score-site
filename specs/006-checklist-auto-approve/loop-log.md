@@ -59,3 +59,13 @@
 ## 2026-11-29 converge 2 周目
 
 - 結果: converged（指摘 0）。手での確認の残り: T013。
+
+## 2026-11-29 PR #14 レビュー 1 往復目
+
+- CodeRabbit の指摘 5 件（Major 3、Minor 2）。すべて対応した:
+  - 5 の 2 の 2: 直したあと、直した所が根拠や対象に入る判定済みの項目も判定し直す（FR-502・C2・R503 もそろえた）。
+  - 5 の 2 の 5 と 1 の 2: 判定を使い回す条件に data-model.md・contracts/・research.md を含めた（spec の Edge Cases「再開」もそろえた）。
+  - 7 の 2: `requirements.md` の未チェックは speckit-clarify の再確認と同じく spec と照らして直す。直せなければ打ち切り（spec の Edge Cases・C7）。
+  - 7 の 3: チェックリストの判定し直しを、次の周の analyze と抜ける条件の判定より前に行う（R506・C7）。
+  - quickstart.md の V2: 山括弧のプレースホルダーをやめ、置き換える例を示した。
+- test:unit 189 passed、test:rules 63 passed。
