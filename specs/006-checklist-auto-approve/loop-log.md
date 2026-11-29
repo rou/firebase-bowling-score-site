@@ -50,3 +50,8 @@
 - analyze の I1（MEDIUM）を直した: spec の US2 シナリオ 1 の判定を 3 種類にそろえた。CHK006 の判定は変わらない（満たす）。
 - T012（V0）: 古い決まりの grep 0 件、新しい決まり 4 件、`git diff --name-only main -- .claude/skills/speckit-* .claude/skills/impl-loop` は空。test:unit 189 passed、test:rules 63 passed、test:e2e 112 passed・2 skipped。
 - 手での確認の残り: T013（次の Issue の spec-loop と impl-loop で V1〜V3）。
+
+## 2026-11-29 converge 1 周目
+
+- 結果: tasks_appended。MEDIUM 2（F1: 利用者が外した `[x]` を見分けるのが再開のときだけ、F2: `[ ]` のまま残すと決めたとき analyze が 4 周回ってしまう）。Phase 7 に T014・T015 を足した。
+- implement で T014・T015 をこなした（spec-loop/SKILL.md の 5 の 2 の 5 と 7 の 2）。test:unit 189 passed、test:rules 63 passed。

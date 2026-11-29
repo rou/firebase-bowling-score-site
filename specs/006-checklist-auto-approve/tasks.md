@@ -108,3 +108,8 @@ T004〜T009（spec-loop/SKILL.md）を順に進める間に、T011（CLAUDE.md�
 - MVP は US1（T001〜T006）。ここまでで承認の問いが無くなる
 - US2 で記録の形をそろえ、US3 で impl-loop との関係を確かめる
 - 最後に V0 で、契約の全条件と古い決まりの消し忘れを見る
+
+## Phase 7: Convergence
+
+- [x] T014 `.claude/skills/spec-loop/SKILL.md` の 5 の 2 の 5 で利用者が外した `[x]` を見分ける時期を、再開のときに加えて 7 の analyze の各周の初めにも広げる per FR-509 (partial)
+- [x] T015 `.claude/skills/spec-loop/SKILL.md` の 7 の 2 に、5 の 2 の 4 で `[ ]` のまま残すと決まった項目があれば、件数の基準を満たした時点で打ち切りとして抜けることを足す per FR-503・FR-510 (partial)
