@@ -19,7 +19,8 @@ $ARGUMENTS
 ## 承認の範囲
 
 利用者がこのスキルを起動したことを、次の操作の承認とみなす:
-**今の機能のブランチへの push、DRAFT の PR の作成と本文の更新、PR のスレッドへの返信と、対応したスレッドの解決（resolve）。**
+**今の機能のブランチへの push、DRAFT の PR の作成と本文の更新、PR のスレッドへの返信と、対応したスレッドの解決（resolve）、
+PR の `Closes #N` の Issue の Status を In review にすること（4 の 3）。**
 
 次の操作はしない: force-push、`main` への push、マージ、PR を Ready にする、`firebase deploy`、Issue を閉じる。
 上の範囲の外の操作が要るときは、通知してから利用者に聞く。
@@ -43,6 +44,9 @@ $ARGUMENTS
 - **テスト**: 完了と言う前に `npm run test:unit` と `npm run test:rules` を通す。画面（`src/ui/`・`index.html`・CSS・
   `src/main.js` など）に関わる変更なら `npm run test:e2e` も通す。落ちたら範囲を限って数回直す。
   それでも駄目なら止めて、試したこと・起きたこと・仮説を報告し、通知する。落ちたテストを成功と偽らない。
+- **Issue の Status の更新**: `/spec-loop` の共通の決まりの「Issue の Status の更新」と同じ決まりに従う（共有のスクリプト
+  `.claude/skills/spec-loop/issue-status.mjs` を使う、`result` が何でもループを続ける、質問も通知も足さない、やり直さない、
+  記録の行の形、戻さない、Done など閉じた Issue の Status は付けない、ID を書かない、GitHub Projects は扱わない）。
 - **コミット**: メッセージは日本語、末尾に `（NNN）`（機能の番号）、システムが指定する Co-Authored-By を付ける。
   秘密の値（`.env*`、`.firebaserc`）はコミットしない。
 
@@ -77,7 +81,12 @@ $ARGUMENTS
    - テストの結果（実行したコマンドと結果）
    - 手での確認の残り（チェックボックスで）
    - 末尾にシステムが指定する署名
-3. デスクトップアプリで動いているなら、PR の監視の道具（`ccd_pr` の `get_status`／`bind_pr`）で PR を結び付けてよい。
+3. 2 で PR を**新しく作ったときだけ**、本文の `Closes #N` と同じ番号で
+   `node .claude/skills/spec-loop/issue-status.mjs <N> "In review"` を動かす。PR がすでにあって作らなかったときは動かさない。
+   番号が拾えなかったときは動かさず、`- Status: 飛ばした（Issue 番号が拾えなかった）` と記録する。結果は、この段の
+   `loop-log.md` のブロックに書く。GitHub は、PR を Issue に結び付けると Issue を自動で In review にすることがあり、
+   そのときの結果は「すでに『In review』なので、変えなかった」（`skipped`・`already`）になる。失敗ではない。
+4. デスクトップアプリで動いているなら、PR の監視の道具（`ccd_pr` の `get_status`／`bind_pr`）で PR を結び付けてよい。
    ただし Auto-fix は有効にしない（レビュー対応はこのスキルが行う）。
 
 ### 5. レビューを待つ
@@ -126,7 +135,8 @@ $ARGUMENTS
 
 1. 終わりの条件を満たしたあとは push しない（push するとレビューがもう 1 周始まる）。最後の結果は `loop-log.md` に
    書かない（コミットされないまま作業ツリーに残り、次の作業の邪魔になるため）。代わりに、結果のまとめ（往復の回数、
-   対応した/しなかった指摘の数、手での確認の残り）を PR に 1 つコメントする。記録はこのコメントが正。
+   対応した/しなかった指摘の数、手での確認の残り、4 の 3 の Issue の Status の結果）を PR に 1 つコメントする。記録はこのコメントが正。
 2. PR は DRAFT のまま。通知を送る（PR 番号、往復の回数、残り、「確認して Ready に」）。
 3. 利用者への報告: PR のリンク、converge とレビューの周回、対応した/しなかった指摘の数とおもなもの、テストの結果、
-   手での確認の残り。
+   手での確認の残り、Issue の Status（4 の 3 の結果。変えた前後の値、または飛ばした理由と `hint`）。打ち切り・失敗で
+   終わるときも、Status は戻さず、そのときの値を書く。

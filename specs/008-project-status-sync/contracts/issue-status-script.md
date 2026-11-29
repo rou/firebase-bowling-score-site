@@ -18,6 +18,7 @@ node .claude/skills/spec-loop/issue-status.mjs <Issue 番号> "<目標の名前>
 - `decideStatusChange(snapshot, target)`: 純粋関数（GitHub・時刻・環境に依存しない）。`{ action: 'change', statusId, from, to }` か
   `{ action: 'skip', reason, from }` を返す。
 - `normalizeName(name)`: 前後の空白を除き、小文字にする。
+- `skipMessage(reason, target, from)`: 飛ばした理由の日本語の 1 文（出力の `message`）。
 - 直接動かしたとき（`import.meta.url` が実行したファイル）だけ、gh を呼ぶ。テストからの import では gh を呼ばない。
 
 ## 判定の表（テストはこの全行を書く）

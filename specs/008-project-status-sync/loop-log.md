@@ -86,3 +86,16 @@
   - D1（LOW）: D15 のテストが T002 と T014 で重なる。
   - C1（LOW）: FR-704・FR-709 の番号がタスクに無い（中身は T008 の C7、T003 の D6 で受け持つ）。
 - 抜ける（基準を満たした）。LOW は繰り越し（直していないので、判定し直しは無し）。
+
+## 2026-11-29 impl-loop: implement
+
+- T001〜T018 を終えた。手での確認の残り: T019（次の spec-loop で In progress）、T020（次の impl-loop で In review）。
+- 作ったもの: `.claude/skills/spec-loop/issue-status.mjs`（判定の `decideStatusChange`・`normalizeName`・`skipMessage` と、gh の読み書き）、
+  `tests/unit/issue-status.test.js`（D1〜D15 と message、25 件。先に書いて、モジュールが無くて失敗することを確かめた）。
+- 書き換え: spec-loop/SKILL.md（共通の決まり「Issue の Status の更新」、1 の 2、1 の 4、8 の 3）、impl-loop/SKILL.md（承認の範囲、共通の決まり、
+  4 の 3、7 の 1、7 の 3）、CLAUDE.md。contracts の C5（PR のコメントにも）と「書き出すもの」（skipMessage）、R708 を実装に合わせた
+  （analyze の LOW の I1 を片付けた）。
+- V1 で見つけて直したこと: 無い番号で gh が 0 以外で終わり、`not-found` ではなく `error` になり、メッセージに選択肢の ID が入った。
+  gh の標準出力の JSON を読むようにし、エラーの文から ID とコマンド行を落とした。
+- V1 の結果: #13 → skipped/closed、#99999 → failed/not-found、#8 "Waiting" → skipped/no-option、引数の誤り → 終了コード 2。Status は変えていない。
+- テスト: test:unit 214 passed、test:rules 63 passed、test:e2e 152 passed・2 skipped。

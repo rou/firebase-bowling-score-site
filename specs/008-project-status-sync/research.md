@@ -83,7 +83,7 @@ https://github.blog/changelog/2026-11-23-issue-statuses-and-repository-boards-ar
 ## R708: 手順の置き場所と、記録・報告の形
 
 - **Decision**: 権限を足す手順は、スクリプトの出力（`hint`）と spec-loop の手順書に書き、README には書かない。記録は、その段の
-  `loop-log.md` のブロックに 1 行（`- Status: #N <前> → <後>` か `- Status: #N 飛ばした（<理由>）`）。最後の報告にも同じ内容を出す。
+  `loop-log.md` のブロックに 1 行（impl-loop は、終わりの PR のコメントにも載せる）（`- Status: #N <前> → <後>` か `- Status: #N 飛ばした（<理由>）`）。最後の報告にも同じ内容を出す。
   打ち切り・失敗で終わるときの報告には、そのときの Status を書く（FR-713。戻さない）。
 - **Rationale**: README は、アプリを自分の Firebase で動かす人向け（003）で、このスキルを使うのは開発者だけ。impl-loop の終わりの
   結果は `loop-log.md` に書かない決まり（ef2a616）なので、impl-loop の Status の記録は、PR を作る段（4）のブロックに書く
