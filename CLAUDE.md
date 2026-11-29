@@ -10,10 +10,12 @@
 **現在の状態**: `specs/001-bowling-score-sharing/` と `specs/002-connection-wait-feedback/`（通信できないときに
 幹事の操作が止まったままになる不具合の修正）を実装済み。`specs/003-own-firebase-project/`（OSS として、だれでも
 自分の Firebase プロジェクトで動かせるようにする）も実装済み。`specs/004-coderabbit-review/`（PR に CodeRabbit の
-日本語のレビューを自動で付ける。設定は `.coderabbit.yaml`）も実装済み。自動のテストはすべて通る。
+日本語のレビューを自動で付ける。設定は `.coderabbit.yaml`）も実装済み。`specs/005-auth-config-error/`（匿名認証が設定の誤りで
+失敗したとき、やり直し続けず、状態の帯に理由を出す。Issue #4）も実装済み。自動のテストはすべて通る。
 残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（作者の本番のプロジェクトの
 準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）、002 の tasks.md の T016（手での確認）と、
-004 の tasks.md の T005・T006・T008（PR での確認）。
+004 の tasks.md の T005・T006・T008（PR での確認）と、005 の tasks.md の T019（帯の見た目の手での確認）。
+005 の T016（本番の識別の失敗）は、匿名ログインを有効にして直した（原因は research.md の R408）。
 新しい作業は `main` から機能ごとのブランチを切って行う。
 
 ## まず読むもの
@@ -85,6 +87,9 @@
 - 幹事画面の操作は `run(fn, okMessage, { key, coalesce })` を通す。ボタンには `data-op` に同じ key を付ける。
   入力の欄から保存する操作は `coalesce: true`（送信中に変えた最後の値を、終わってから送る）。
 - ゲームの準備（`ensureGameScores`）は `createGamePreparer` を通す。オフラインでは試みず、`online` でやり直す（002 の R109）。
+- 識別（匿名認証）の状態は `src/data/auth-status.js` の `authStatus` が持つ。失敗の分け方は `src/data/auth-errors.js`
+  （005 の R402）。設定の誤りではやり直さない。幹事の操作は `authReady` を直接待たず、`connected()` の中の
+  `authStatus.waitForAuth(authReady)` を通す（設定の誤りなら `auth-config` ですぐ失敗する。005 の R405）。
 - 幹事画面のボタンで保存するフォームの入力欄は `keepDraft()` で包み、監視の更新で描き直しても打った値を残す（002 の R110）。
 
 ## コマンド

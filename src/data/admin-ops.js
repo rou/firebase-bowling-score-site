@@ -3,6 +3,7 @@
 // gameCount から作って 1 つずつ読む（research.md の R13a）。
 import { runTransaction, doc, collection, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db, authReady } from '../firebase.js';
+import { authStatus } from './auth-status.js';
 import { withDeadline } from './deadline.js';
 import { computeWritableUntil, buildGameScores } from './event-helpers.js';
 import { scoreId } from './event-store.js';
@@ -22,7 +23,7 @@ export function isConnectionError(err) {
 export function friendlyError(err) {
   if (err instanceof AdminError) return err.message;
   const code = err?.code || '';
-  if (code === 'timeout') return err.message;
+  if (code === 'timeout' || code === 'auth-config') return err.message;
   if (code === 'permission-denied') return '保存できませんでした。編集期間が終わったか、入力の内容に誤りがあります。';
   if (code === 'unavailable' || code === 'failed-precondition' || code === 'deadline-exceeded') {
     return '通信できないため保存できませんでした。電波の良い場所でもう一度お試しください。';
@@ -36,13 +37,15 @@ const scoreRef = (eventId, id) => doc(db, 'events', eventId, 'scores', id);
 
 /**
  * 認証を待つ所から書き終わるまでの全体に、上限（10 秒）をかけて実行する（002 の research.md の R102）。
+ * 識別が設定の誤りで止まっていれば、`auth-config` のエラーですぐ失敗する（005 の R405）。
  * 入力の確かめは、これを呼ぶ前に済ませる（002 の FR-106）。
  * @template T
  * @param {(uid: string) => Promise<T>} fn
  * @returns {Promise<T>}
  */
 function connected(fn) {
-  return withDeadline(authReady.then(fn));
+  // 設定の誤りで識別できないときは、10 秒待たずに失敗する（005 の FR-406、R405）
+  return withDeadline(authStatus.waitForAuth(authReady).then(fn));
 }
 
 /** スコアのドキュメントを書くときに必ず付ける項目（data-model.md の scores.updatedAt・scores.updatedBy） */
