@@ -87,3 +87,7 @@
   - 判定し直し（チェックリスト）: CHK005（フッターに置くもの）— 満たす — Assumptions を「2 つのリンクと著作権の表示」に直した。CHK006・CHK012 — 満たす — FR-604a はそのまま、FR-604b と契約の §2 が一致。印は [x] のまま。
 - 終わったあと: test:unit 189 passed、test:rules 63 passed、test:e2e 133 passed・2 skipped。
 - 手での確認の残り: T020（quickstart の手での確認 1〜11。幅 360px・iPhone SE・iPad の縦と横、ライトとダーク）。
+
+## 2026-11-29 converge 1 周目
+
+- 件数: CRITICAL 0・HIGH 0・MEDIUM 0・LOW 0（converged。tasks.md は変えない）。基準を満たしたので抜ける。
