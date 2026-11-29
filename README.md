@@ -87,7 +87,9 @@ npm run build        # dist/ にビルドする
 ### 1. Firebase プロジェクトを用意する（初回だけ）
 
 1. [Firebase コンソール](https://console.firebase.google.com/)でプロジェクトを作ります。プランは無料の Spark のままにします。
-2. 「Authentication」→「ログイン方法」で「匿名」を有効にします。
+2. 「Authentication」を開いて「始める」を押し、「ログイン方法」で「匿名」を有効にします。
+   「始める」を押していないプロジェクトでは、匿名ログインが使えません（アプリを開くと「アプリの設定に問題があるため
+   保存できません」と出ます）。
 3. 「Firestore Database」を作ります。ロケーションは `asia-northeast1`（東京）などを選びます。あとから変えられません。
 4. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを登録します。表示された値のうち 4 つを、
    プロジェクトの直下の `.env.production.local` に書きます（雛形は `.env.example`）。
@@ -100,7 +102,15 @@ npm run build        # dist/ にビルドする
    ```
 
    これらはブラウザに配られる値で、秘密ではありません。ただしプロジェクトごとの値なので、コミットしません。
-   `VITE_USE_EMULATOR` は書きません（書くと、公開用のビルドが止まります）。
+   `VITE_USE_EMULATOR` は書きません（書くと、公開用のビルドが止まります）。4 つとも、同じプロジェクトの同じウェブアプリの
+   画面から写します。
+5. API キーの制限は、しなくても動きます（Firebase の既定）。Google Cloud の「API とサービス」→「認証情報」で制限する
+   ときは、次を許します。足りないと、アプリを開いたときに「アプリの設定に問題があるため保存できません」と出ます。
+   - アプリケーションの制限（HTTP リファラー）: デプロイ先のドメイン（`https://<サイト>.web.app/*`、
+     `https://<サイト>.firebaseapp.com/*`、独自のドメインがあればそれ）。開発サーバーはつねに Emulator につなぐので要りません。
+   - API の制限: Identity Toolkit API（端末の識別）、Token Service API（識別の更新）、Cloud Firestore API（読み書き）
+6. 「Authentication」→「設定」→「承認済みドメイン」は、匿名ログインではふつう確かめられませんが、デプロイ先のドメイン
+   （`<サイト>.web.app` と `<サイト>.firebaseapp.com`）があることを見ておきます（Firebase Hosting のドメインは初めから入っています）。
 
 ### 2. デプロイする
 
@@ -126,6 +136,28 @@ npx firebase deploy --only hosting,firestore:rules
 `firebase deploy` の最後に表示される `Hosting URL` を開き、イベントを作ります（サイトの名前はプロジェクト ID と
 違うことがあるので、ID から URL を組み立てず、表示されたものを使います）。参加用の URL を別の端末で開き、
 投球を入力すると数秒で反映されることを確かめます。
+
+### 識別に失敗したとき
+
+アプリは、開いた端末を匿名で識別します。Firebase の設定に誤りがあって識別できないと、画面の上の帯に
+「⚠ アプリの設定に問題があるため保存できません」と出て、アプリは識別をやり直しません。設定を直してから
+「読み込み直す」を押します。帯の「詳しく」を開くと、確かめる所とエラーのコードが出ます。
+
+ブラウザの開発者ツールで見るときは、「ネットワーク」で `accounts:signUp` の要求を選び、レスポンスの本文の
+`error.message` を見ます。
+
+| エラーのコード（`error.message`） | 直し方 |
+|---|---|
+| `auth/configuration-not-found`（`CONFIGURATION_NOT_FOUND`） | 「Authentication」を開いて「始める」を押し、「ログイン方法」で「匿名」を有効にする |
+| `auth/admin-restricted-operation`（`ADMIN_ONLY_OPERATION`）、`auth/operation-not-allowed` | 「Authentication」→「ログイン方法」で「匿名」を有効にする |
+| `auth/invalid-api-key`、`auth/api-key-not-valid...`（`API key not valid...`） | 接続の設定の `VITE_FIREBASE_API_KEY` を確かめ、4 つの値が同じプロジェクトのものかを見て、デプロイし直す |
+| `auth/requests-from-referer-...-are-blocked.`（`Requests from referer ... are blocked.`） | API キーの HTTP リファラーの制限に、デプロイ先のドメインを足す（上の 1 の 5） |
+| `auth/requests-to-this-api-...-are-blocked.`、`auth/identity-toolkit-api-has-not-been-used...` | API キーの API の制限に Identity Toolkit API などを足す。API が無効なら有効にする（上の 1 の 5） |
+| `auth/unauthorized-domain` | 「承認済みドメイン」にデプロイ先のドメインを足す（上の 1 の 6） |
+
+`auth/network-request-failed`（通信できない）や `auth/too-many-requests`（要求が多すぎる）は、設定の誤りではありません。
+アプリは裏でやり直し、通信が戻れば識別します。表に無いコードのときも、アプリはやり直し続けますが、同じ失敗が 3 回続くと
+帯に「⚠ 端末を識別できていないため保存できません」とコードが出ます。
 
 ### プロジェクトを複数使い分ける
 

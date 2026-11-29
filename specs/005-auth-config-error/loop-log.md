@@ -51,3 +51,9 @@
 
 - CRITICAL 0、HIGH 0、MEDIUM 0、LOW 1（README の節の名前の揺れ → spec を「識別に失敗したとき」に揃えた）。
 - チェックリストの未チェック 0 件（requirements 16/16、review 16/16）。基準を満たしたので終わる。
+
+## 2026-11-29 implement（impl-loop）
+
+- T001〜T015・T017・T018 を終えた。新しいモジュールは `src/data/auth-errors.js`・`src/data/auth-status.js`（`authStatus` の 1 つだけの実体もここ。UI が `firebase.js` を読まないため）。
+- テスト: test:unit 187 件通る、test:rules 63 件通る、test:e2e 112 件通る・2 件スキップ（もとからある ranking の、iPad 横向きだけのテスト）。新しい画面のテストは tests/e2e/auth-config-error.spec.js の 7 件。
+- 手での確認の残り: T016（本番で `accounts:signUp` の `error.message` を確かめ、Authentication を始めて匿名を有効にし、research.md の R408 に書く）、T019（360px・768px、ライト・ダークでの帯の見た目、README の手順での新しいプロジェクトの確かめ）。

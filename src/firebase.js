@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
 import { firebaseConfigFrom, usesEmulator } from './firebase-config.js';
+import { authStatus } from './data/auth-status.js';
 
 // 本番の値は VITE_FIREBASE_* の環境変数で渡す。Emulator につなぐときは、つねに demo プロジェクトになる（003 の R203）。
 const config = firebaseConfigFrom(import.meta.env);
@@ -32,20 +33,21 @@ let resolveReady;
 export const authReady = new Promise((resolve) => { resolveReady = resolve; });
 
 let signingIn = false;
-let retryDelay = 1000;
 let retryTimer = null;
 async function trySignIn() {
-  if (signingIn || auth.currentUser) return;
+  if (signingIn || auth.currentUser || !authStatus.canRetry()) return;
   signingIn = true;
   try {
     await signInAnonymously(auth);
-    retryDelay = 1000;
   } catch (err) {
-    // オフラインなどで失敗した。間隔を伸ばしながら自動でやり直す（online イベントでもやり直す）
-    console.warn('匿名認証に失敗しました。やり直します。', err?.code ?? err);
-    if (!retryTimer) {
-      retryTimer = setTimeout(() => { retryTimer = null; trySignIn(); }, retryDelay);
-      retryDelay = Math.min(retryDelay * 2, 30_000);
+    // 一時的な失敗（オフラインなど）と分からない失敗は、間隔を伸ばしながら自動でやり直す（online イベントでもやり直す）。
+    // 設定の誤りはやり直さない。ページを読み込み直したときだけ、もう一度試す（005 の R404）
+    const delay = authStatus.failed(err?.code);
+    if (delay === null) {
+      console.warn('匿名認証に失敗しました。設定の誤りのため、やり直しません。', err?.code ?? err);
+    } else {
+      console.warn('匿名認証に失敗しました。やり直します。', err?.code ?? err);
+      if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; trySignIn(); }, delay);
     }
   } finally {
     signingIn = false;
@@ -53,12 +55,14 @@ async function trySignIn() {
 }
 
 onAuthStateChanged(auth, (user) => {
-  if (user) resolveReady(user.uid);
-  else trySignIn();
+  if (user) {
+    authStatus.succeeded();
+    resolveReady(user.uid);
+  } else trySignIn();
 });
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => { if (!auth.currentUser) trySignIn(); });
+  window.addEventListener('online', () => { if (!auth.currentUser && authStatus.canRetry()) trySignIn(); });
 }
 
 /** @returns {string | null} */

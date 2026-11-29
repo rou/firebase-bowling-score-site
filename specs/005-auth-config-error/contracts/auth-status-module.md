@@ -21,10 +21,9 @@ export function authErrorHint(cause)
 ## `src/data/auth-status.js`
 
 ```js
-/**
- * @param {{ setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout }} [deps]
- */
-export function createAuthStatus(deps)
+/** タイマーは持たない。やり直しの時期は failed() が返し、src/firebase.js がタイマーをかける */
+export function createAuthStatus()
+export class AuthConfigError extends Error // code: 'auth-config'、authCode: 識別の失敗のコード
 // 返すもの:
 //   get()                  → { phase, code, cause, failures }（data-model.md）
 //   subscribe(fn)          → 解除の関数。状態が変わるたびに fn(state)

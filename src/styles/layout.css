@@ -8,6 +8,15 @@
 .statusbar .st-off, .statusbar .st-expired { font-weight: 700; }
 .statusbar .st-ok { color: var(--ok); }
 .statusbar .st-warn { background: var(--warn-bg); padding: 0 8px; border-radius: 6px; }
+/* 識別の失敗（005 の contracts/ui-auth-error.md）。長いコードも折り返して、幅 360px で横にずらさない */
+.statusbar .st-auth {
+  flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+  background: var(--warn-bg); padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere;
+}
+.statusbar .st-auth-msg { font-weight: 700; }
+.statusbar .st-auth-details { flex: 1 1 100%; min-width: 0; }
+.statusbar .st-auth-details summary { padding: 10px 0; line-height: 24px; cursor: pointer; }
+.statusbar .st-auth-details p { margin: 4px 0; }
 
 .topbar {
   display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;
