@@ -9,9 +9,11 @@
 
 **現在の状態**: `specs/001-bowling-score-sharing/` と `specs/002-connection-wait-feedback/`（通信できないときに
 幹事の操作が止まったままになる不具合の修正）を実装済み。`specs/003-own-firebase-project/`（OSS として、だれでも
-自分の Firebase プロジェクトで動かせるようにする）も実装済み。自動のテストはすべて通る。
+自分の Firebase プロジェクトで動かせるようにする）も実装済み。`specs/004-coderabbit-review/`（PR に CodeRabbit の
+日本語のレビューを自動で付ける。設定は `.coderabbit.yaml`）も実装済み。自動のテストはすべて通る。
 残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（作者の本番のプロジェクトの
-準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）と、002 の tasks.md の T016（手での確認）。
+準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）、002 の tasks.md の T016（手での確認）と、
+004 の tasks.md の T005・T006・T008（PR での確認）。
 新しい作業は `main` から機能ごとのブランチを切って行う。
 
 ## まず読むもの

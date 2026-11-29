@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit の設定（Issue #2・#3）。決めた理由は specs/004-coderabbit-review/ の research.md と data-model.md にある。
+
+# レビューの要約と指摘を日本語で書く（FR-302、R302）
+language: ja-JP
+
+reviews:
+  auto_review:
+    # 頼まなくても PR をレビューする（FR-303、R303）
+    enabled: true
+    # 下書きの PR もレビューする（FR-305、R304）
+    drafts: true
+    # 既定のブランチに加えて、どのブランチに向けた PR もレビューする（正規表現、FR-303、R305）
+    base_branches:
+      - ".*"
+    # push のたびに足した分をレビューし、途中で一時停止しない（FR-304、R306）
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
