@@ -10,6 +10,7 @@ import { nextPlayerInLane } from '../../score/order.js';
 import { href, navigate } from '../../router.js';
 import { pageHeader, loadingOrMissing, gameTabs } from '../components/page.js';
 import { scoreSheet, scrollToCurrent } from '../components/scoresheet.js';
+import { markLegend } from '../components/mark-icon.js';
 import { keypad } from '../components/keypad.js';
 import { rankingView } from '../components/ranking-view.js';
 import { showToast } from '../components/toast.js';
@@ -186,7 +187,8 @@ export function inputView(root, route) {
       el('div', { class: 'lane-title' }, `レーン ${lane.name}`),
       entries.length
         ? scoreSheet(entries, { currentPlayerId: current, onSelect: (pid) => { current = pid; render(); }, caption: `レーン ${lane.name} のスコア表` })
-        : el('p', { class: 'note' }, '幹事画面で、このゲームの割り当てを決めてください。'));
+        : el('p', { class: 'note' }, '幹事画面で、このゲームの割り当てを決めてください。'),
+      entries.length ? markLegend() : null);
 
     setChildren(body,
       el('div', { class: 'row' },

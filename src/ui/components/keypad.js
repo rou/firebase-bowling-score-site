@@ -1,6 +1,8 @@
 // 入力パッド（FR-011〜013）。0〜9、X と / をまとめたボタン、1 つ戻す。
 // 押せないボタンは disabled にする。X は 10 本、/ は残りのピン数として記録する。
+// まとめたボタンは、絵と名前の 2 段で出す（010 の FR-902〜FR-906、data-model.md の 2）。押せないときはストライクにそろえる。
 import { el } from '../dom.js';
+import { markIcon, MARK_NAMES } from './mark-icon.js';
 
 /**
  * @param {{
@@ -24,11 +26,13 @@ export function keypad({ next, onPins, onUndo, canUndo = false, disabled = false
       onclick: () => onPins(v),
     }, v === 0 ? '0 (-)' : String(v)));
   }
+  const strike = fresh || !live;
+  const kind = strike ? 'strike' : 'spare';
   keys.push(el('button', {
-    type: 'button', class: 'big', 'data-pins': fresh ? 10 : max, 'data-mark': fresh ? 'X' : '/',
-    disabled: !live, 'aria-label': fresh ? 'ストライク（10 本）' : `スペア（${max} 本）`,
-    onclick: () => onPins(fresh ? 10 : max),
-  }, fresh || !live ? 'X' : '/'));
+    type: 'button', class: 'big', 'data-pins': strike ? 10 : max, 'data-mark': strike ? 'X' : '/',
+    disabled: !live, 'aria-label': strike ? 'ストライク（10 本）' : `スペア（${max} 本）`,
+    onclick: () => onPins(strike ? 10 : max),
+  }, markIcon(kind), el('span', { class: 'big-label', 'data-aux-text': '' }, MARK_NAMES[kind])));
   keys.push(el('button', {
     type: 'button', class: 'undo', 'data-undo': '1', disabled: !canUndo || disabled,
     onclick: () => onUndo?.(),

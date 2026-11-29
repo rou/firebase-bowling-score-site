@@ -58,9 +58,9 @@ test('閲覧画面は、オフラインでも最後に受け取ったスコア�
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(`${PREVIEW}/#/e/${eventId}`);
-  await expect(page.locator('tr[data-player="p1"] td[data-frame="1"] .mk')).toHaveText(['', 'X']);
+  await expect.poll(() => page.locator('tr[data-player="p1"] td[data-frame="1"] .mk').evaluateAll((ns) => ns.map((n) => n.dataset.mark))).toEqual(['', 'X']);
   await ctx.setOffline(true);
   await expect(page.locator('[data-status="offline"]')).toBeVisible();
-  await expect(page.locator('tr[data-player="p1"] td[data-frame="1"] .mk')).toHaveText(['', 'X']);
+  await expect.poll(() => page.locator('tr[data-player="p1"] td[data-frame="1"] .mk').evaluateAll((ns) => ns.map((n) => n.dataset.mark))).toEqual(['', 'X']);
   await ctx.close();
 });

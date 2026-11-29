@@ -67,7 +67,9 @@ function audit() {
     if (n.closest('svg, option, script, style')) continue;
     const st = getComputedStyle(n);
     const size = parseFloat(st.fontSize);
-    if (size < 16 - 0.01) problems.push(`font ${size}px ${describe(n)}`);
+    // ボタンの中などの補助の文字（data-aux-text）は 12px 以上でよい（憲章 2.2.0 の I。010）
+    const min = n.closest('[data-aux-text]') ? 12 : 16;
+    if (size < min - 0.01) problems.push(`font ${size}px ${describe(n)}`);
     if (n.closest(':disabled, [disabled]')) continue; // 無効なボタンの文字はコントラストの対象外（WCAG）
     const fg = parse(st.color);
     const bg = bgOf(n);

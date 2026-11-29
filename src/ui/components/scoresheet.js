@@ -2,6 +2,16 @@
 // フレームの部分だけを表の中で横にスクロールさせる。
 import { el } from '../dom.js';
 import { analyze, frameMarks, nextRoll } from '../../score/bowling.js';
+import { markIcon, markKind, MARK_NAMES } from './mark-icon.js';
+
+/** マスの読み上げ（記号の代わりに名前。010 の FR-908） */
+const spoken = (m) => (markKind(m) ? MARK_NAMES[markKind(m)] : m);
+
+/** マスの記号。ストライク・スペアは絵にする（FR-907、data-model.md の 3） */
+function markCell(m) {
+  const kind = markKind(m);
+  return el('span', { class: `mk${kind ? ' hit' : ''}`, 'data-mark': m }, kind ? markIcon(kind) : m);
+}
 
 /**
  * @param {{playerId: string, name: string, family: string, rolls: number[], handicap: number, lane: string|null, pending?: boolean}[]} entries
@@ -22,9 +32,9 @@ export function scoreSheet(entries, opts = {}) {
       const marks = frameMarks(k, f.rolls);
       const cur = (on && !n.done && n.frame === k)
         || (opts.selectedFrame && opts.selectedFrame.playerId === e.playerId && opts.selectedFrame.frame === k);
-      const label = `${k + 1} フレーム: ${marks.filter(Boolean).join(' ') || '未投球'}${f.cumulative !== null ? `、累計 ${f.cumulative}` : ''}`;
+      const label = `${k + 1} フレーム: ${marks.filter(Boolean).map(spoken).join(' ') || '未投球'}${f.cumulative !== null ? `、累計 ${f.cumulative}` : ''}`;
       const td = el('td', { class: `fr${k === 9 ? ' f10' : ''}${cur ? ' cur' : ''}`, 'data-frame': k, 'aria-label': label },
-        el('div', { class: 'marks', 'aria-hidden': 'true' }, marks.map((m) => el('span', { class: `mk${m === 'X' || m === '/' ? ' hit' : ''}` }, m))),
+        el('div', { class: 'marks', 'aria-hidden': 'true' }, marks.map(markCell)),
         el('div', { class: 'cum', 'aria-hidden': 'true' }, f.cumulative ?? ''));
       if (opts.onFrame) {
         td.tabIndex = 0;

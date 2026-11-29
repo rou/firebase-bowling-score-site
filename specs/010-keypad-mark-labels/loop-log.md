@@ -75,3 +75,11 @@
 
 ## 2026-11-30 analyze 2 周目
 - 件数: CRITICAL 0・HIGH 0・MEDIUM 0・LOW 1（C1: FR-915 にタスクが無いが、spec-loop の中で済ませた）。チェックリストの未チェック 0、利用者が外した [x] は無い → 抜ける
+
+## 2026-11-30 impl-loop: implement
+- T001〜T022 を終えた。新しい src/ui/components/mark-icon.js（markKind・markIcon・markLegend）、keypad.js・scoresheet.js・viewer.js・input.js・layout.css を変えた
+- テスト: tests/unit/mark-icon.test.js（先に書いて失敗を確かめた）、tests/e2e/mark-icons.spec.js（新しい。playwright.config.js の layoutSpecs に足して w360・w768 でも動かす）。input-lane・viewer-layout・offline-sync を data-mark の確かめに直した。a11y-theme の監査に、data-aux-text の補助の文字は 12px 以上でよい、を足した（憲章 2.2.0 の I）
+- 途中の失敗: 凡例の `-` を <b> にしたら no-null-text（名前の HTML が太字にならない）に引っかかった → <span class="mark-legend-dash"> にした
+- 決めたこと: 凡例の絵と `-` は、マスと同じ --accent（contracts M5 を直した）
+- 結果: test:unit 226 passed、test:rules 63 passed、test:e2e 226 passed・1 failed・2 skipped（ipad-portrait の input-lane でキーボードの `/` が 1 回効かなかった。同じテストを ipad-portrait で 5 回くり返して 15 passed。たまたま落ちたとみなす）
+- 手での確認の残り: T023（quickstart.md の手での確認 1〜5。幅 360px・iPhone SE、ライトとダーク）
