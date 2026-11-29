@@ -33,6 +33,10 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
 - **記録**: `FEATURE_DIR/loop-log.md` に、段ごとに 1 ブロック追記する（日時、段、周回、重要度の件数、直したこと、
   利用者が決めたこと）。中断や文脈の要約のあとに再開するときは、最初にこれを読み、終わった段は飛ばす。
 - **上限**: clarify 3 周、analyze 4 周。上限に届いても基準を満たさなければ、そこで止め、残りの指摘を添えて通知する。
+- **機能のディレクトリ**: 環境変数 `SPECIFY_FEATURE_DIRECTORY` は `.specify/feature.json` より優先され、`feature.json` も
+  書き換える。新しく始めるときも再開のときも、speckit のスクリプトを動かす Bash の呼び出しごとに、この値が空か
+  `FEATURE_DIR` と同じであることを確かめる（違えば `unset SPECIFY_FEATURE_DIRECTORY` するか合わせる。Bash の呼び出しの
+  間で環境変数は引き継がれない）。
 - 失敗したコマンドを成功と偽らない。数回直して駄目なら止めて、試したことと仮説を報告し、通知する。
 
 ## 手順
@@ -44,8 +48,7 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
    記録の Issue 番号が同じで、記録のブランチが今のブランチと同じものを探す（ディレクトリ名はブランチ名と違ってよい。
    `loop-log.md` の最初のブロックには、Issue 番号・ブランチ・`FEATURE_DIR` を必ず書く）。見つかれば再開として扱う:
    - その `FEATURE_DIR` を `.specify/feature.json` の `feature_directory` に書く（specify を飛ばすので、後の speckit が
-     別の機能を見ないように）。環境変数 `SPECIFY_FEATURE_DIRECTORY` が設定されていれば（`feature.json` より優先される）、
-     その値を `FEATURE_DIR` に合わせるか、解除する。
+     別の機能を見ないように）。`SPECIFY_FEATURE_DIRECTORY` は、共通の決まりの「機能のディレクトリ」に従って確かめる。
    - `git status --porcelain` に差分があれば、`loop-log.md` の記録と照らして、このスキルが作った成果物か、利用者が
      中断中に変えたものかを分ける。`FEATURE_DIR` の外の変更や、記録に無い変更があれば、一覧を見せて、取り込んで
      後のコミットに含めてよいかを聞く（通知する）。
@@ -60,9 +63,7 @@ Issue の番号（`#` はあってもなくてもよい。複数可）。無け�
    `NNN-<short-name>` のブランチを切る（既存の `004-coderabbit-review` と同じ形）。
    `FEATURE_DIR` は `specs/<ブランチ名>` に決め、specify を呼ぶ前に `FEATURE_DIR/loop-log.md` を作って、最初のブロックに
    Issue 番号・ブランチ・`FEATURE_DIR`・「specify 開始」を書く（specify の途中で止まっても、2 で再開できるように）。
-   環境変数 `SPECIFY_FEATURE_DIRECTORY` に前の機能の値が残っていれば（`feature.json` より優先され、`feature.json` も
-   書き換える）、`unset SPECIFY_FEATURE_DIRECTORY` で解除するか、`FEATURE_DIR` に合わせる。Bash の呼び出しの間で
-   環境変数は引き継がれないので、speckit のスクリプトを動かす呼び出しごとに、値が `FEATURE_DIR` か空であることを確かめる。
+   `SPECIFY_FEATURE_DIRECTORY` に前の機能の値が残っていないかは、共通の決まりの「機能のディレクトリ」に従って確かめる。
 5. TaskList（またはアプリの計画の一覧）に、下の 2〜8 の段を並べる。
 
 ### 2. specify
