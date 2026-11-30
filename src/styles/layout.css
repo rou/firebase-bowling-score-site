@@ -99,15 +99,14 @@ body.has-pad #toasts { bottom: var(--pad-height, 0px); }
   width: 24px; height: 26px; line-height: 25px; text-align: center; font-size: 16px; font-weight: 700;
   border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
-.fr .mk.hit { color: var(--accent); }
-/* 010: ストライク・スペアの絵（src/ui/components/mark-icon.js）。塗りは置かれた場所の文字の色 */
+/* 010: ストライク・スペアの絵（src/ui/components/mark-icon.js）。塗りは置かれた場所の文字の色（011: 印も赤にせず、数字と同じ文字の色） */
 .mark-icon { display: inline-block; flex: none; fill: currentColor; }
 .fr .mk .mark-icon { width: 18px; height: 18px; vertical-align: -3px; }
 /* 010: スコア表の下の凡例（FR-909）。組の間で折り返し、組の中では折り返さない */
 .mark-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 16px; color: var(--ink); }
 .mark-legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.mark-legend-item .mark-icon { width: 18px; height: 18px; color: var(--accent); }
-.mark-legend-item .mark-legend-dash { color: var(--accent); font-weight: 700; width: 18px; text-align: center; }
+.mark-legend-item .mark-icon { width: 18px; height: 18px; }
+.mark-legend-item .mark-legend-dash { font-weight: 700; width: 18px; text-align: center; }
 .fr .cum { text-align: center; font-size: 16px; font-weight: 700; line-height: 28px; min-height: 28px; }
 .sheet tr.on th, .sheet tr.on td { background: var(--sel); }
 .sheet tr.on .c-name .nm::before { content: "▶ "; color: var(--accent); }
@@ -134,12 +133,12 @@ body.has-pad #toasts { bottom: var(--pad-height, 0px); }
   min-height: 56px; border-radius: 12px; border: 1.5px solid var(--line);
   background: var(--panel); color: var(--ink); font-size: 22px; font-weight: 700; cursor: pointer;
 }
-.keys button.big { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .keys button.big {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   padding-left: 2px; padding-right: 2px;
 }
-/* 010: まとめたボタンは、絵（大）と名前（小）の 2 段。名前は補助の文字（憲章 2.2.0 の I。12px 以上） */
+/* 011: まとめたボタンも、赤い地をやめて 0〜9 と同じ見た目（spec の FR-1004a）。
+   010: まとめたボタンは、絵（大）と名前（小）の 2 段。名前は補助の文字（憲章 2.2.0 の I。12px 以上） */
 .keys button.big .mark-icon { width: 26px; height: 26px; }
 .keys button.big .big-label { font-size: 12px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
 .keys button.undo { font-size: 16px; }

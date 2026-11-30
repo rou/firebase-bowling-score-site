@@ -16,12 +16,15 @@
 ゲームの切り替えを番号だけに。Issue #13）も実装済み。`specs/008-project-status-sync/`（loop 系のスキルが、節目ごとに Issue そのものの
 Status を In progress・In review に進める。Issue #8）も実装済み。`specs/009-admin-null-text/`（画面の中身の入れ替えを `setChildren()` に揃え、
 幹事画面などに「null」の文字が出ないようにする。Issue #11）も実装済み。`specs/010-keypad-mark-labels/`（入力パッドとスコア表の
-ストライク・スペアを、形で見分けられる絵（星・三角）にし、ボタンに名前、表の下に凡例を出す。Issue #12。憲章 2.2.0）も実装済み。自動のテストはすべて通る。
+ストライク・スペアを、形で見分けられる絵（星・三角）にし、ボタンに名前、表の下に凡例を出す。Issue #12。憲章 2.2.0）も実装済み。
+`specs/011-strike-mark-black/`（ストライクの絵を手書きの記録用紙の形（左右の 2 つの三角）にし、印を赤ではなく文字の色にし、
+入力パッドのまとめたボタンを 0〜9 と同じ見た目にする。Issue #19）も実装済み。単体とルールのテストはすべて通る。画面のテストは、すばやく続けて入力するテスト（`input-lane` など）が
+まれに落ちることがある（011 より前からある。`main` でも 72 回中 4 回。011 の loop-log.md）。
 残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（作者の本番のプロジェクトの
 準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）、002 の tasks.md の T016（手での確認）と、
 004 の tasks.md の T005・T006・T008（PR での確認）と、005 の tasks.md の T019（帯の見た目の手での確認）と、
 006 の tasks.md の T013（次の spec-loop と impl-loop での確認）と、007 の tasks.md の T020（手での確認）と、008 の tasks.md の
-T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.md の T015（手での確認）と、010 の tasks.md の T023（手での確認）。
+T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.md の T015（手での確認）と、010 の tasks.md の T023（手での確認）と、011 の tasks.md の T012（手での確認）。
 005 の T016（本番の識別の失敗）は、匿名ログインを有効にして直した（原因は research.md の R408）。
 新しい作業は `main` から機能ごとのブランチを切って行う。
 
@@ -85,6 +88,7 @@ T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.
 - 要素の中身を入れ替えるときは、`replaceChildren` を直接呼ばず `src/ui/dom.js` の `setChildren()` を使う。`el()` と同じ
   決まりで `null`・`undefined`・`false` を飛ばす（直接呼ぶと「null」の文字が出る。009 の Issue #11）。
 - ストライク・スペアの絵は `src/ui/components/mark-icon.js` の `markIcon()` で描く（`createElementNS`、`innerHTML` は使わない）。
+  ストライクは左右の 2 つの三角、スペアは右下の三角。色は置かれた場所の文字の色（赤にしない。011）。
   スコア表の記号は `frameMarks` のまま `X`・`/` で、画面の部品が絵に置き換える。画面のテストは文字ではなく `data-mark` で確かめる（010）。
 - 送信待ちリスト（`src/data/outbox.js`）は Firebase に依存しない形にしてあり、送る処理は `firestore-sender.js` にある。
 - 描き直しても入力中の欄が消えないよう、描き直す入力欄には必ず `id` を付ける（`deferWhileEditing`）。
