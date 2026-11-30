@@ -43,7 +43,7 @@ const newOpId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}-${
 
 /**
  * @typedef {{ opId: string, kind: 'set'|'undo', docId: string, before: number[], after: number[], createdAt: number }} Op
- * @typedef {{ status: 'written', replaced?: number[]|null } | { status: 'undo-conflict' } | { status: 'rejected', reason: string }} SendResult
+ * @typedef {{ status: 'written', replaced?: number[]|null, base?: number } | { status: 'undo-conflict' } | { status: 'rejected', reason: string }} SendResult
  *
  * @param {{
  *   eventId: string,
@@ -51,9 +51,14 @@ const newOpId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}-${
  *   send: (op: Op) => Promise<SendResult>,
  *   onResult?: (op: Op, res: SendResult) => void,
  *   autoRetry?: boolean,
+ *   settleMs?: number,
+ *   timers?: { set: (fn: () => void, ms: number) => any, clear: (id: any) => void },
  * }} deps
  */
-export function createOutbox({ eventId, storage, send, onResult, autoRetry = true }) {
+export function createOutbox({
+  eventId, storage, send, onResult, autoRetry = true,
+  settleMs = 30_000, timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
+}) {
   const KEY = `bowling:${eventId}:outbox`;
   const FAILED = `bowling:${eventId}:failed`;
   const LAST = `bowling:${eventId}:lastWritten`;
@@ -66,6 +71,29 @@ export function createOutbox({ eventId, storage, send, onResult, autoRetry = tru
   let retryTimer = null;
   let retryDelay = 2000;
   const listeners = new Set();
+  // つなぎの表示（012 の R1101、data-model.md）: 送り終えたが、まだサーバーから届いていない最新の値。メモリだけに持つ。
+  // base は、その書き込みが置き換えたサーバーの版（書く前の updatedAt）。届いた更新の版が base より新しければ、
+  // この書き込みか、そのあとの書き込みが届いたことになる（R1104・R1105）
+  /** @type {Map<string, { rolls: number[], base: number, timer: any }>} */
+  const settling = new Map();
+  /** ドキュメントごとに、届いた確定した更新のいちばん新しい版 */
+  /** @type {Map<string, number>} */
+  const latestSeen = new Map();
+
+  function endSettle(docId) {
+    const s = settling.get(docId);
+    if (!s) return false;
+    timers.clear(s.timer);
+    settling.delete(docId);
+    return true;
+  }
+  /** 置く（続けて書けたら置き換える）。30 秒のタイマーは置くたびにかけ直す（R1106） */
+  function placeSettle(docId, rolls, base) {
+    const prev = settling.get(docId);
+    if (prev) timers.clear(prev.timer);
+    const timer = timers.set(() => { if (endSettle(docId)) notify(); }, settleMs);
+    settling.set(docId, { rolls, base, timer });
+  }
 
   const persist = () => save(storage, KEY, ops);
   const notify = () => { for (const fn of listeners) fn(); };
@@ -92,6 +120,13 @@ export function createOutbox({ eventId, storage, send, onResult, autoRetry = tru
       }
       sendingId = null;
       retryDelay = 2000;
+      // op を外す前に、つなぎの表示を置く（外したときの描き直しで、前の値に戻って見えないように。R1103）。
+      // この書き込みが置き換えた版より新しい更新がもう届いていたら置かず、前からのつなぎの表示も終える（R1104）
+      if (res.status === 'written') {
+        const base = typeof res.base === 'number' ? res.base : -Infinity;
+        if ((latestSeen.get(op.docId) ?? -Infinity) > base) endSettle(op.docId);
+        else placeSettle(op.docId, op.after, base);
+      }
       ops = ops.filter((o) => o.opId !== op.opId);
       persist();
       if (res.status === 'written') {
@@ -124,6 +159,27 @@ export function createOutbox({ eventId, storage, send, onResult, autoRetry = tru
     pendingFor(docId) {
       for (let i = ops.length - 1; i >= 0; i--) if (ops[i].docId === docId) return ops[i].after;
       return null;
+    },
+    /** 画面に出す値: 送信待ちのいちばん新しい after → つなぎの表示 → null（012 の R1102） */
+    displayFor(docId) {
+      return api.pendingFor(docId) ?? settling.get(docId)?.rolls ?? null;
+    },
+    /**
+     * サーバーで確定した更新が届いたことを、その版（updatedAt を数にしたもの）と一緒に知らせる（012 の R1105）。
+     * 版がつなぎの表示の base より新しければ（この書き込みか、そのあとの書き込み）終える。古ければ（遅れて届いた前の更新）続ける。
+     * 版はミリ秒の精度で、同じになることがある（REQUEST_TIME）。base と同じ版は、前の書き込みか、この書き込みかを見分けられないので、
+     * 前の状態に戻さない側に倒して終えない（そのときは 30 秒で終わる。R1104）
+     * @param {string} docId
+     * @param {number} version
+     */
+    observe(docId, version) {
+      if (typeof version !== 'number') return;
+      latestSeen.set(docId, Math.max(latestSeen.get(docId) ?? -Infinity, version));
+      const s = settling.get(docId);
+      if (s && version > s.base) {
+        endSettle(docId);
+        notify();
+      }
     },
     /** まだ送っていない、そのドキュメントの最後の操作だけ取り消せる */
     cancel(opId) {

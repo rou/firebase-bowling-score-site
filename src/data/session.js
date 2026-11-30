@@ -55,8 +55,13 @@ export function getSession(eventId) {
     },
   });
   const history = createHistory({ eventId, storage });
-  store.setOverlay((docId) => outbox.pendingFor(docId));
+  // 表示は送信待ち → つなぎの表示 → サーバーの値。「送信待ち」は送信待ちだけ（012 の R1102）
+  store.setOverlay((docId) => outbox.displayFor(docId), (docId) => outbox.pendingFor(docId));
   outbox.subscribe(() => store.refresh());
+  // サーバーで確定した更新が届いたら、その版（updatedAt）で、つなぎの表示を終えるかを決める（012 の R1105）
+  store.onScoreChange((ch) => {
+    if (!ch.hasPendingWrites && !ch.fromCache && ch.version !== null) outbox.observe(ch.docId, ch.version);
+  });
 
   const session = { eventId, store, outbox, history, nameOf, uid: currentUid };
   session.record = (change) => recordRolls(session, change);

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { decide, createOutbox, memoryStorage } from '../../src/data/outbox.js';
 
 describe('decide: トランザクションの中での判定（research.md の R2）', () => {
@@ -134,5 +134,191 @@ describe('createOutbox: 送信待ちリスト（research.md の R1）', () => {
     box.subscribe(() => counts.push(box.pending().length));
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [1] });
     expect(counts.at(-1)).toBe(1);
+  });
+});
+
+describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
+  let storage;
+  beforeEach(() => { storage = memoryStorage(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  const make = (send, extra = {}) => createOutbox({ eventId: 'e1', storage, send, autoRetry: false, ...extra });
+  // サーバーの版を 1, 2, 3, … と進める送り方。書く前の版を base として返す（firestore-sender.js と同じ形）
+  const server = () => {
+    let v = 0;
+    return { send: async () => ({ status: 'written', base: v++ }), get version() { return v; } };
+  };
+
+  it('書けたあと、displayFor は書いた値を返す。pendingFor と pending() は送信待ちだけ（FR-1101・FR-1106）', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    expect(box.pendingFor('p1_1')).toBeNull();
+    expect(box.pending()).toHaveLength(0);
+    expect(box.displayFor('p2_1')).toBeNull();
+  });
+
+  it('op を外したときの通知の中で、displayFor はすでに書いた値（巻き戻りの隙間を作らない、R1103）', async () => {
+    const box = make(server().send);
+    const seen = [];
+    box.subscribe(() => seen.push(box.displayFor('p1_1')));
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(seen).toEqual([[7], [7]]);
+  });
+
+  it('送信待ちがあれば、displayFor は送信待ちのいちばん新しい値（FR-1105）', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+  });
+
+  it('この書き込みの版（base より新しい版）が届いたら終え、通知する（FR-1103）', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    let calls = 0;
+    box.subscribe(() => { calls++; });
+    box.observe('p1_1', 0);
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 1);
+    expect(box.displayFor('p1_1')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('送信中に、この書き込みの版がもう届いていたら置かない（FR-1104）', async () => {
+    let box;
+    box = make(async () => { box.observe('p1_1', 1); return { status: 'written', base: 0 }; });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('続けて書けたら置き換え、前の書き込みの版が遅れて届いても終えない（FR-1101・FR-1103）', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+    box.observe('p1_1', 1);
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+    box.observe('p1_1', 2);
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: [7]・[7,2]・「1 つ戻す」の [7] が書けたあと、前の [7] と [7,2] が遅れて届いても戻らない', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 1); // 最初の [7]
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 2); // [7, 2]
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 3); // 戻しの [7]
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: 送信中に、この書き込みとほかの端末の更新が続けて届いたら、送信の成功で古い値を置かない', async () => {
+    let box;
+    box = make(async () => {
+      box.observe('p1_1', 1); // この書き込み
+      box.observe('p1_1', 2); // ほかの端末
+      return { status: 'written', base: 0 };
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: ほかの端末の更新が先に書かれ、その上にこの書き込みが書けたときは置く', async () => {
+    let box;
+    box = make(async () => {
+      box.observe('p1_1', 1); // ほかの端末（この書き込みは、これを読んでから書いた）
+      return { status: 'written', base: 1 };
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 2);
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: ほかの端末の更新は、この端末が前に書いた値と同じでも終える', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    box.observe('p1_1', 3); // ほかの端末が [7] に戻した（版は新しい）
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: 版が base と同じ（同じミリ秒）更新では終えない。[7]・[7,2] が同じ版のあと「1 つ戻す」が書けても戻らない', async () => {
+    const box = make(async () => ({ status: 'written', base: 5 }));
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
+    await box.flush();
+    box.observe('p1_1', 5); // [7]（同じ版の前の書き込み）
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 5); // [7, 2]（置き換えた書き込み）
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 6); // 戻しの [7]
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('拒否と「1 つ戻す」の食い違いでは置かず、前からのつなぎの表示はそのまま（Edge Cases）', async () => {
+    const results = [{ status: 'written', base: 0 }, { status: 'rejected', reason: 'expired' }, { status: 'undo-conflict' }];
+    const box = make(async () => results.shift());
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7], after: [] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    const fresh = make(async () => ({ status: 'rejected', reason: 'expired' }));
+    fresh.enqueue({ kind: 'set', docId: 'p2_1', before: [], after: [5] });
+    await fresh.flush();
+    expect(fresh.displayFor('p2_1')).toBeNull();
+  });
+
+  it('最後に置いてから 30 秒で終え、置き換えるとかけ直す（R1106）', async () => {
+    vi.useFakeTimers();
+    const box = make(server().send);
+    let calls = 0;
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    vi.advanceTimersByTime(20_000);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    box.subscribe(() => { calls++; });
+    vi.advanceTimersByTime(20_000);
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+    vi.advanceTimersByTime(10_000);
+    expect(box.displayFor('p1_1')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('settleMs と timers を差し替えられる', async () => {
+    const timers = [];
+    const box = make(server().send, {
+      settleMs: 5,
+      timers: { set: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clear: () => {} },
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(timers.map((t) => t.ms)).toEqual([5]);
+    timers[0].fn();
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('つなぎの表示は保存しない（FR-1108）', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    const again = make(server().send);
+    expect(again.displayFor('p1_1')).toBeNull();
   });
 });
