@@ -41,15 +41,15 @@ description: "Task list for 012-settle-written-rolls"
 
 ### Tests for User Story 1（先に書いて、失敗を確かめる）
 
-- [X] T002 [P] [US1] `tests/unit/outbox.test.js` に「つなぎの表示（012）」の describe を足す: (a) `written` のあと `displayFor` が `after` を返し、`pendingFor` は `null`・`pending()` は空、(b) `notify()` の受け手の中で `displayFor` がすでに `after`（R1103）、(c) `serverRolls` が `after` と同じなら置かない（R1104）、(d) 送信待ちがあれば `displayFor` は送信待ちのいちばん新しい `after`（FR-1105）、(e) `observe(docId, after)` で終わり `null` に戻る、(f) `storage` に何も足されない（FR-1108。data-model.md の「つなぎの表示」.rolls）
+- [X] T002 [P] [US1] `tests/unit/outbox.test.js` に「つなぎの表示（012）」の describe を足す: (a) `written` のあと `displayFor` が `after` を返し、`pendingFor` は `null`・`pending()` は空、(b) `notify()` の受け手の中で `displayFor` がすでに `after`（R1103）、(c) `serverRolls` が `after` と同じなら置かない（R1104）、(d) 送信待ちがあれば `displayFor` は送信待ちのいちばん新しい `after`（FR-1105）、(e) `observe(docId, after)` で終わり `null` に戻る、(f) `storage` に何も足されない（FR-1108。data-model.md の「つなぎの表示」.rolls）（`serverRolls` による判定は、PR #22 のレビューで T018 に置き換えた）
 - [X] T003 [P] [US1] `tests/e2e/rapid-input.spec.js` を作る（R1107）: ページから `import('/src/data/session.js')` し、`outbox.subscribe` の中で `lastWritten(docId)` が変わった最初の通知の中で `document.dispatchEvent(new KeyboardEvent('keydown', { key }))` を送る。(1) 「7」→「2」でサーバーの `rolls` が `[7, 2]`、見出しが次の人、(2) 10 フレーム目で「5」→「/」で 3 投目に進む（`seedEvent` で 9 フレーム分の `rolls` を入れておく）、(3) 8 投を続けて入力する間、`store.rollsOf` の長さが一度も短くならない（SC-1103）。`fixtures.js` の `clearAll`・`seedEvent`・`readScore`・`threePlayersOneLane` を使う
 - [X] T004 [US1] T002 と T003 を、いまのコードで動かして失敗することを確かめ、失敗の内容を `specs/012-settle-written-rolls/loop-log.md` に書く（`npx vitest run tests/unit/outbox.test.js`、`npx firebase emulators:exec --only firestore,auth --project demo-bowling "npx playwright test rapid-input --project=iphone-se"`）
 
 ### Implementation for User Story 1
 
-- [X] T005 [US1] `src/data/outbox.js` に、つなぎの表示を足す: メモリだけの `settling` の Map（data-model.md の「つなぎの表示」.rolls・.earlier・.timer）、deps の `serverRolls`（contracts/outbox-settle.md）、`doFlush` で `written` のとき op を外す前に置く（R1103・R1104）、`displayFor(docId)`、`observe(docId, rolls)` の「同じ値なら終えて `notify()`」。`pendingFor`・`pending()` は変えない
+- [X] T005 [US1] `src/data/outbox.js` に、つなぎの表示を足す: メモリだけの `settling` の Map（data-model.md の「つなぎの表示」.rolls・.earlier・.timer）、deps の `serverRolls`（contracts/outbox-settle.md）、`doFlush` で `written` のとき op を外す前に置く（R1103・R1104）、`displayFor(docId)`、`observe(docId, rolls)` の「同じ値なら終えて `notify()`」。`pendingFor`・`pending()` は変えない（`serverRolls` による判定は、PR #22 のレビューで T018 に置き換えた）
 - [X] T006 [US1] `src/data/event-store.js` の `setOverlay(rollsFn, pendingFn)` を、表示の値（`rollsOf`）と送信待ちか（`isPending`）を別に受ける形にする。`pendingFn` を省いたら `rollsFn` を使う（contracts/outbox-settle.md）
-- [X] T007 [US1] `src/data/session.js` で、`createOutbox` に `serverRolls: (id) => store.state.scores.get(id)?.rolls ?? null` を渡し、`store.setOverlay((id) => outbox.displayFor(id), (id) => outbox.pendingFor(id))` にし、`store.onScoreChange` で `hasPendingWrites` も `fromCache` も false の更新について `outbox.observe(ch.docId, ch.rolls)` を呼ぶ（R1105）
+- [X] T007 [US1] `src/data/session.js` で、`createOutbox` に `serverRolls: (id) => store.state.scores.get(id)?.rolls ?? null` を渡し、`store.setOverlay((id) => outbox.displayFor(id), (id) => outbox.pendingFor(id))` にし、`store.onScoreChange` で `hasPendingWrites` も `fromCache` も false の更新について `outbox.observe(ch.docId, ch.rolls)` を呼ぶ（R1105）（`serverRolls` による判定は、PR #22 のレビューで T018 に置き換えた）
 - [X] T008 [US1] T002 と T003 が通ることを確かめる（T004 と同じコマンド。`rapid-input` は全端末で）
 
 **Checkpoint**: 続けて入力しても投球が消えない・無視されない（US1 だけで MVP）
@@ -92,6 +92,12 @@ description: "Task list for 012-settle-written-rolls"
 - [X] T015 [P] `CLAUDE.md` を直す: 「現在の状態」に 012 を足し、「画面のテストは…まれに落ちることがある」を直したことに書き換える。「実装で気をつけること」の送信待ちリストの行に、`displayFor`（表示）と `pendingFor`（送信待ち）の使い分けと、`observe` で届いたことを知らせる決まりを足す（R1109）
 - [X] T016 `npm run test:unit` と `npm run test:rules` を通す（T013 で `test:e2e` は通っている。T014・T015 のあとにコードを変えたら、`test:e2e` ももう一度通す）
 - [ ] T017 quickstart.md の 5（手での確かめ）を行う（利用者が行う）
+
+---
+
+## Phase 7: PR #22 のレビューへの対応
+
+- [X] T018 つなぎの表示の始まりと終わりを、値だけでなく書き込みの元で決める（FR-1103・FR-1104、research.md の R1104・R1105）: `src/data/outbox.js` の deps の `serverRolls` をやめ、送信中の op と `echoSeen`（送信中にその書き込みが `mine` で届いたか）で置くかを決める。`observe(docId, rolls, { mine })` で、ほかの端末の更新は前に書いた値と同じでも終える。`src/data/session.js` は `updatedBy` と自分の uid で `mine` を決める。`tests/unit/outbox.test.js` に、「1 つ戻す」・送信中にほかの端末の値が届いたとき・ほかの端末が前の値に戻したとき・前の自分の値が送信中に遅れて届いたときのテストを足す（前のコードで 3 件が落ちることを確かめた）
 
 ---
 

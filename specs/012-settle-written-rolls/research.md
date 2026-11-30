@@ -37,18 +37,22 @@
 
 ## R1104. 置かない場合
 
-- **Decision**: `createOutbox` の deps に `serverRolls(docId)`（任意）を足す。`written` のとき、`serverRolls(docId)` が `after` と同じなら置かない
-  （前からのつなぎの表示があれば消す）。`rejected`・`undo-conflict` では置かない（前からのつなぎの表示はそのまま）。
+- **Decision**: 送信待ちリストが、送信中の op と「送信中にその書き込みが届いたか」（`echoSeen`）を持つ。`observe(docId, rolls, { mine })` で、
+  つなぎの表示を処理したあと（前の自分の値として無視したときを除く）、`mine` で `rolls` が送信中の op の `after` と同じなら `echoSeen` にする。
+  `written` のとき、`echoSeen` なら置かず、前からのつなぎの表示も終える。そうでなければ置く（置き換える）。`rejected`・`undo-conflict` では置かない（前からのつなぎの表示はそのまま）。
 - **Rationale**: 監視の更新が成功の応答より先に届いたときに、つなぎの表示がいつまでも残らないように（FR-1104）。
-  `serverRolls` を渡さない（ユニットテストの既存のもの）ときは、いつも置く。
+- **PR #22 のレビューで変えた**: はじめは deps の `serverRolls(docId)`（手元のサーバーの値）が `after` と同じなら置かない、としていた。だが、
+  (1) 手元が [7] のまま [7,2] と「1 つ戻す」の [7] が続けて書けると、戻しの成功で終え、遅れて届く [7,2] が出る。(2) 送信中にこの書き込みと
+  ほかの端末の値が続けて届くと、手元はほかの端末の値なので、成功のときに古い値を置き、最大 30 秒出す。値の比べだけでは書き込みの順を
+  見分けられないので、「送信中にこの書き込みそのものが届いたか」で決める形に変え、`serverRolls` はやめた。
 
 ## R1105. 終える条件（サーバーの値が届いたとき）
 
-- **Decision**: `outbox.observe(docId, rolls)` を足す。`session.js` が、`store.onScoreChange` の更新のうち、`hasPendingWrites` も
-  `fromCache` も false のものについて呼ぶ。つなぎの表示があるとき:
+- **Decision**: `outbox.observe(docId, rolls, { mine })` を足す。`session.js` が、`store.onScoreChange` の更新のうち、`hasPendingWrites` も
+  `fromCache` も false のものについて呼び、`mine` を「`updatedBy` が自分の uid」で決める。つなぎの表示があるとき:
   - `rolls` が、つなぎの表示の `rolls` と同じ → 終える
-  - `earlier` のどれかと同じ → 続ける（遅れて届いた、この端末の前の書き込み。「1 つ戻す」の前の値も含む）
-  - どれとも違う → 終える（ほかの端末の変更。サーバーの値で出す）
+  - `mine` で、`earlier` のどれかと同じ → 続ける（遅れて届いた、この端末の前の書き込み。「1 つ戻す」の前の値も含む）
+  - どれとも違う、または `mine` でない → 終える（ほかの端末の変更。サーバーの値で出す。PR #22 のレビュー）
   終えたら `notify()` する。
 - **Rationale**: `store.onScoreChange` の受け手は、`event-store.js` の中で `notify()` より前に呼ばれる。そのため、終えたあとの描き直しは
   サーバーの新しい値で 1 回で済む。手元のキャッシュから来た更新（`fromCache`）は古いことがあるので見ない（30 秒で終わる）。

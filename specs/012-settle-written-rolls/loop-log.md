@@ -110,3 +110,14 @@
 
 - 指摘 0 件（CRITICAL 0・HIGH 0・MEDIUM 0）。tasks.md は変えない。抜ける
 - 手での確認の残り: T017（quickstart.md の 5）
+
+## 2026-11-30 impl-loop: PR #22 のレビュー 1 往復目
+
+- 指摘 3 件（すべて対応。どれも、つなぎの表示を値だけで照らす弱さ）:
+  - data-model.md:24（Major）: 手元が [7] のまま [7,2] と「1 つ戻す」の [7] が書けると、戻しの成功で終え、遅れて届く [7,2] が出る → `serverRolls` をやめ、「送信中にその書き込みが届いたか」（`echoSeen`）で決める（R1104）
+  - outbox.js:122（Minor）: 送信中にこの書き込みとほかの端末の値が続けて届くと、成功のときに古い値を置く → 同じ直し（届いていたら置かない）
+  - outbox.js:168（Major）: ほかの端末が前の値に戻すと、遅れて届いた自分の値として無視する → `observe(docId, rolls, { mine })`、`session.js` が `updatedBy` と自分の uid で決める。ほかの端末の更新は終える
+  - 本文の Architecture findings（Trivial）: 値の比べでは書き込みの元を見分けられない → 上の `mine` で、ほかの端末が前の値に戻した場合は見分けられるようにした
+- 直した所: `src/data/outbox.js`・`src/data/session.js`、`tests/unit/outbox.test.js`（4 件足し、1 件を置き換え。前のコードで 3 件が落ちた）、spec.md（FR-1103・FR-1104・Edge Cases・Assumptions）、plan.md、research.md（R1104・R1105）、data-model.md、contracts、tasks.md（T018）
+- 判定し直し（印は変えない）: CHK001 — 満たす — FR-1101・FR-1104（送信中に届いたら置かない）。CHK002 — 満たす — FR-1103（ほかの端末の書き込みを足した）。CHK006 — 満たす — Assumptions（書いた人で見分ける）。CHK008 — 満たす — FR-1103。CHK013 — 満たす — contracts（`observe` の `mine` で外から渡す）。CHK020 — 満たす — User Story 2 のシナリオ 3 と FR-1103。CHK025 — 満たす — FR-1104・Edge Cases
+- テスト: test:unit 242 件、test:rules 63 件、test:e2e 251 件通過・2 件スキップ（476 秒）

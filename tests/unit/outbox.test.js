@@ -163,8 +163,9 @@ describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
     expect(seen).toEqual([[7], [7]]);
   });
 
-  it('書けた時点で手元のサーバーの値が同じなら、置かない（FR-1104）', async () => {
-    const box = make(written, { serverRolls: () => [7] });
+  it('送信中にこの書き込みがもう届いていたら、置かない（FR-1104）', async () => {
+    let box;
+    box = make(async () => { box.observe('p1_1', [7]); return { status: 'written' }; });
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     await box.flush();
     expect(box.displayFor('p1_1')).toBeNull();
@@ -284,5 +285,55 @@ describe('つなぎの表示の終え方（012、research.md の R1104〜R1106�
     expect(timers.map((t) => t.ms)).toEqual([5]);
     timers[0].fn();
     expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: 「1 つ戻す」が書けたとき、送信中に何も届いていなければ置き換え、戻す前の値が遅れて届いても戻らない', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', [7, 2]);
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', [7]);
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: 送信中に、この書き込みとほかの端末の値が続けて届いたら、送信の成功で古い値を置かない', async () => {
+    let box;
+    box = make(async () => {
+      box.observe('p1_1', [7]);
+      box.observe('p1_1', [9], { mine: false });
+      return { status: 'written' };
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: ほかの端末の更新は、この端末が前に書いた値と同じでも終える', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    box.observe('p1_1', [7], { mine: false });
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: 送信中に、つなぎの表示より前の自分の値が遅れて届いても、送信中の書き込みが届いたとはみなさない', async () => {
+    let box;
+    let step = 0;
+    box = make(async () => {
+      step++;
+      if (step === 3) box.observe('p1_1', [7]);
+      return { status: 'written' };
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', [7, 2]);
+    expect(box.displayFor('p1_1')).toEqual([7]);
   });
 });

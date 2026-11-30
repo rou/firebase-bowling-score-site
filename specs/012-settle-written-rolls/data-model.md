@@ -18,13 +18,13 @@ Firestore のドキュメントと、`localStorage` に保存するもの（送�
 
 ```text
 （無し）
-  └─ send が written（serverRolls が after と違う）→ 置く { rolls: after, earlier: [] }
+  └─ send が written（送信中にこの書き込みが届いていない）→ 置く { rolls: after, earlier: [] }
 置いてある
-  ├─ send が written（serverRolls が after と違う）→ earlier に前の rolls を足し、rolls を after に置き換える。タイマーをかけ直す
-  ├─ send が written（serverRolls が after と同じ）→ 終える
-  ├─ observe(rolls と同じ)                         → 終える
-  ├─ observe(earlier のどれかと同じ)                → そのまま
-  ├─ observe(どれとも違う)                          → 終える
+  ├─ send が written（送信中にこの書き込みが届いていない）→ earlier に前の rolls を足し、rolls を after に置き換える。タイマーをかけ直す
+  ├─ send が written（送信中にこの書き込みが届いた）      → 終える
+  ├─ observe(rolls と同じ)                               → 終える
+  ├─ observe(mine で、earlier のどれかと同じ)             → そのまま
+  ├─ observe(どれとも違う、または mine でない)            → 終える
   └─ 30 秒たった                                    → 終える
 ```
 

@@ -12,9 +12,9 @@ Issue #21 に対応する。送信待ちリスト（`src/data/outbox.js`）は�
 
 送信待ちリストに「つなぎの表示」（送り終えたが、まだサーバーから届いていない最新の値）を足して直す。
 
-- 書けたら、op を外す**前に**、つなぎの表示を docId ごとに置く（R1101・R1103）。手元のサーバーの値がすでに同じなら置かない（R1104）。
+- 書けたら、op を外す**前に**、つなぎの表示を docId ごとに置く（R1101・R1103）。送信中にその書き込みがもう届いていたら置かない（R1104）。
 - 表示に使う値は、送信待ち → つなぎの表示 → サーバーの値の順にする。そのための `displayFor(docId)` を足す。今の `pendingFor(docId)` は送信待ちだけを返すまま残す（R1102）。「送信待ち」の表示と上書きの通知は、今と同じく送信待ちだけを見る（FR-1106・FR-1107）。
-- サーバーの値が届いたら、`session.js` が `outbox.observe(docId, rolls)` で知らせる。同じ値か、この端末がその間に書いたどの値とも違う値なら、つなぎの表示を終える。前に書いた値（遅れて届いた古い値）なら続ける（R1105）。
+- サーバーの値が届いたら、`session.js` が `outbox.observe(docId, rolls, { mine })` で知らせる（`mine` は `updatedBy` が自分の uid か）。同じ値、この端末がその間に書いたどの値とも違う値、ほかの端末の書き込みなら、つなぎの表示を終える。この端末が前に書いた値（遅れて届いた古い値）なら続ける（R1105）。
 - 30 秒たったら終える（clarify。R1106）。時計は差し替えられるようにして、ユニットテストで確かめる。
 - 画面のテストに、送信の成功の瞬間に必ず次のキーを送るテストを足す（R1107）。retries は足さない。
 
@@ -38,7 +38,7 @@ Issue #21 に対応する。送信待ちリスト（`src/data/outbox.js`）は�
 
 **Performance Goals**: 変えない。つなぎの表示は docId ごとに 1 つで、30 秒で消えるので、メモリは増えない
 
-**Constraints**: 送信待ちリストは Firebase に依存しない（FR-1109）。サーバーの値は、`session.js` から渡す関数と `observe` で受け取る
+**Constraints**: 送信待ちリストは Firebase に依存しない（FR-1109）。サーバーの値と書いた人は、`session.js` から `observe` で受け取る
 
 **Scale/Scope**: `outbox.js`（つなぎの表示）、`event-store.js`（表示の値と「送信待ち」を別の関数で受ける）、`session.js`（つなぐ）、ユニットテスト 1 つ、画面のテスト 1 つ、記録（`CLAUDE.md`、001 の research.md の R1 への追記）
 
@@ -80,9 +80,9 @@ specs/012-settle-written-rolls/
 ### Source Code (repository root)
 
 ```text
-src/data/outbox.js          # つなぎの表示（settling）、displayFor、observe、serverRolls・settleMs・timers の deps
+src/data/outbox.js          # つなぎの表示（settling）、displayFor、observe、settleMs・timers の deps
 src/data/event-store.js     # setOverlay(rollsFn, pendingFn): 表示の値と「送信待ち」を別に受ける
-src/data/session.js         # displayFor / pendingFor を store に渡し、onScoreChange で observe を呼ぶ
+src/data/session.js         # displayFor / pendingFor を store に渡し、onScoreChange で observe を呼ぶ（updatedBy で mine を決める）
 tests/unit/outbox.test.js   # つなぎの表示のテスト
 tests/e2e/rapid-input.spec.js  # 送信の成功の瞬間に次のキーを送るテスト
 specs/001-bowling-score-sharing/research.md  # R1 に、つなぎの表示の段落を足す

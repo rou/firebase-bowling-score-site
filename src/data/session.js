@@ -42,8 +42,6 @@ export function getSession(eventId) {
     eventId,
     storage,
     send: makeFirestoreSender(eventId),
-    // 書けた時点で手元のサーバーの値が同じなら、つなぎの表示を置かない（012 の R1104）
-    serverRolls: (docId) => store.state.scores.get(docId)?.rolls ?? null,
     onResult(op, res) {
       if (res.status === 'undo-conflict') {
         showToast(`ほかの端末で変更されたため戻せません（${nameOf(op.docId)}）。`, { kind: 'warn', key: `undo-${op.docId}` });
@@ -60,9 +58,11 @@ export function getSession(eventId) {
   // 表示は送信待ち → つなぎの表示 → サーバーの値。「送信待ち」は送信待ちだけ（012 の R1102）
   store.setOverlay((docId) => outbox.displayFor(docId), (docId) => outbox.pendingFor(docId));
   outbox.subscribe(() => store.refresh());
-  // サーバーで確定した値が届いたら、つなぎの表示を終えるかを決める（012 の R1105）
+  // サーバーで確定した値が届いたら、つなぎの表示を終えるかを決める。この端末の書き込みかは updatedBy で見分ける（012 の R1105）
   store.onScoreChange((ch) => {
-    if (!ch.hasPendingWrites && !ch.fromCache) outbox.observe(ch.docId, ch.rolls);
+    if (ch.hasPendingWrites || ch.fromCache) return;
+    const uid = currentUid();
+    outbox.observe(ch.docId, ch.rolls, { mine: Boolean(uid) && ch.updatedBy === uid });
   });
 
   const session = { eventId, store, outbox, history, nameOf, uid: currentUid };
