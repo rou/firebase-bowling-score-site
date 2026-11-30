@@ -258,6 +258,16 @@ describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
     expect(box.displayFor('p1_1')).toBeNull();
   });
 
+  it('PR #22: 版が base と同じ（同じミリ秒）とき、値もつなぎの表示と同じなら終え、違えば続ける', async () => {
+    const box = make(async () => ({ status: 'written', base: 5 }));
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    box.observe('p1_1', 5, [7]); // 置き換えた書き込みが遅れて届いた
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+    box.observe('p1_1', 5, [7, 2]); // この書き込みが同じミリ秒で届いた
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
   it('拒否と「1 つ戻す」の食い違いでは置かず、前からのつなぎの表示はそのまま（Edge Cases）', async () => {
     const results = [{ status: 'written', base: 0 }, { status: 'rejected', reason: 'expired' }, { status: 'undo-conflict' }];
     const box = make(async () => results.shift());

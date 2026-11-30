@@ -16,7 +16,7 @@
 
 ### `versionOf(ts)`（`src/data/event-store.js`）
 
-Firestore の Timestamp を `seconds * 1e6 + floor(nanoseconds / 1000)`（マイクロ秒）にする。無ければ `null`。`ScoreChange` に `version` として付ける。
+Firestore の Timestamp を `seconds * 1e6 + floor(nanoseconds / 1000)`（マイクロ秒）にする。値はミリ秒の精度（`REQUEST_TIME`）なので、同じになることがある（R1104）。無ければ `null`。`ScoreChange` に `version` として付ける。
 
 ### 変える・足す API
 
@@ -24,7 +24,7 @@ Firestore の Timestamp を `seconds * 1e6 + floor(nanoseconds / 1000)`（マイ
 |---|---|---|
 | `pendingFor(docId)` | `number[] \| null` | **変えない**。送信待ちのいちばん新しい `after`。つなぎの表示は含めない |
 | `displayFor(docId)` | `number[] \| null` | 新しい。送信待ち → つなぎの表示 → `null` の順（data-model.md） |
-| `observe(docId, version)` | `void` | 新しい。サーバーの確定した更新が届いたことを、その版と一緒に知らせる。版を覚え、つなぎの表示の `base` より新しければ終えて `notify()`（R1105） |
+| `observe(docId, version, rolls)` | `void` | 新しい。サーバーの確定した更新が届いたことを、その版と値と一緒に知らせる。版を覚え、つなぎの表示の `base` より新しいか、`base` と同じで値がつなぎの表示と同じなら終えて `notify()`（R1104・R1105） |
 | `pending()` | `Op[]` | **変えない**（状態の帯の件数。つなぎの表示は数えない） |
 
 ### `doFlush` の順番（R1103）
@@ -44,6 +44,6 @@ Firestore の Timestamp を `seconds * 1e6 + floor(nanoseconds / 1000)`（マイ
 ## `getSession(eventId)`（`src/data/session.js`）
 
 - `store.setOverlay((id) => outbox.displayFor(id), (id) => outbox.pendingFor(id))`。
-- `store.onScoreChange((ch) => { if (!ch.hasPendingWrites && !ch.fromCache && ch.version !== null) outbox.observe(ch.docId, ch.version); })`。
+- `store.onScoreChange((ch) => { if (!ch.hasPendingWrites && !ch.fromCache && ch.version !== null) outbox.observe(ch.docId, ch.version, ch.rolls); })`。
 - `serverRolls` は渡さない（PR #22 のレビューでやめた。research.md の R1104）。
   `watchConflicts` より前に付けても後に付けても、通知の条件（`pendingFor`）は変わらない。

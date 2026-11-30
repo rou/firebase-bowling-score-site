@@ -166,15 +166,17 @@ export function createOutbox({
     },
     /**
      * サーバーで確定した更新が届いたことを、その版（updatedAt を数にしたもの）と一緒に知らせる（012 の R1105）。
-     * 版がつなぎの表示の base より新しければ（この書き込みか、そのあとの書き込み）終える。古ければ（遅れて届いた前の更新）続ける
+     * 版がつなぎの表示の base より新しければ（この書き込みか、そのあとの書き込み）終える。古ければ（遅れて届いた前の更新）続ける。
+     * 版はミリ秒の精度で、同じになることがある（REQUEST_TIME。R1104）。base と同じ版でも、値がつなぎの表示と同じなら終える
      * @param {string} docId
      * @param {number} version
+     * @param {number[]} [rolls]
      */
-    observe(docId, version) {
+    observe(docId, version, rolls) {
       if (typeof version !== 'number') return;
       latestSeen.set(docId, Math.max(latestSeen.get(docId) ?? -Infinity, version));
       const s = settling.get(docId);
-      if (s && version > s.base) {
+      if (s && (version > s.base || (version === s.base && eq(rolls, s.rolls)))) {
         endSettle(docId);
         notify();
       }

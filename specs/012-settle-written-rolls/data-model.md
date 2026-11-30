@@ -23,7 +23,8 @@ Firestore のドキュメントと、`localStorage` に保存するもの（送�
   ├─ send が written（latestSeen ≦ base）→ rolls と base を置き換える。タイマーをかけ直す
   ├─ send が written（latestSeen > base）→ 終える（この書き込みか、その後の更新がもう届いた）
   ├─ observe(版 > base)                  → 終える
-  ├─ observe(版 ≦ base)                  → そのまま（遅れて届いた前の更新）
+  ├─ observe(版 = base、値が rolls と同じ) → 終える（同じミリ秒。research.md の R1104）
+  ├─ observe(それ以外)                    → そのまま（遅れて届いた前の更新）
   └─ 30 秒たった                          → 終える
 ```
 

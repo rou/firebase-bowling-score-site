@@ -129,3 +129,10 @@
 - 直した所: `src/data/event-store.js`（`versionOf`、`ScoreChange.version`）、`src/data/firestore-sender.js`（書く前の版を `base` で返す）、`src/data/outbox.js`、`src/data/session.js`、`tests/unit/outbox.test.js`（版で書き直し。前のコードで 5 件が落ちた）、`tests/e2e/rapid-input.spec.js`（30 秒を待たずに終わる）、spec.md（User Story 2・Edge Cases・FR-1101・FR-1103・FR-1104・FR-1112・Key Entities・Assumptions）、plan.md、research.md、data-model.md、contracts、tasks.md（T019）、CLAUDE.md、001 の research.md
 - 判定し直し（印は変えない）: CHK001 — 満たす — FR-1101・FR-1104。CHK002 — 満たす — FR-1103（後に書かれた更新・30 秒）。CHK004 — 満たす — FR-1101（置き換え）・data-model.md。CHK006 — 満たす — 「前に書いた値」の言葉は使わなくなり、新旧を書き込みの時刻で決めると FR-1103・Assumptions に書いた。CHK007 — 満たす — FR-1103。CHK008 — 満たす — FR-1103。CHK010 — 満たす — FR-1105・data-model.md・contracts。CHK013 — 満たす — contracts（`observe(docId, version)`、`base`）。CHK019 — 満たす — User Story 2 のシナリオ 2。CHK020 — 満たす — シナリオ 3。CHK025 — 満たす — FR-1104・Edge Cases
 - テスト: test:unit 240 件、test:rules 63 件、test:e2e 251 件通過・2 件スキップ（469 秒）
+
+## 2026-11-30 impl-loop: PR #22 のレビュー 3 往復目
+
+- 指摘 1 件（対応）: spec.md:142（Minor）— 「同じドキュメントへの書き込みは必ず違う時刻になる」に根拠が無い → Firestore の RPC の参照で、`REQUEST_TIME` は「サーバーが要求を処理した時刻、ミリ秒の精度」で、違う時刻になる保証は書かれていないことを確かめた。spec.md の Assumptions と FR-1103、research.md の R1104 に、出典と、同じ版のときの扱い（値がつなぎの表示と同じなら終え、違えば続ける）、最悪の場合（この書き込みの値を最大 30 秒）を書いた。順を保証する番号の項目は、データの形とルールを変えるので FR-1110 によりとらない（T020）
+- 直した所: `src/data/outbox.js`（`observe(docId, version, rolls)`）、`src/data/session.js`、`tests/unit/outbox.test.js`（同じ版のテスト）、spec.md、research.md、data-model.md、contracts、tasks.md（T020）、CLAUDE.md
+- 判定し直し（印は変えない）: CHK002 — 満たす — FR-1103（同じ版の扱いを足した）。CHK006 — 満たす — Assumptions（比べ方と精度と出典）。CHK008 — 満たす — FR-1103。CHK013 — 満たす — contracts（`observe(docId, version, rolls)`）。CHK026 — 満たす — Assumptions に前提の出典（REQUEST_TIME）を足した
+- テスト: test:unit 241 件、test:rules 63 件、test:e2e 251 件通過・2 件スキップ（469 秒）

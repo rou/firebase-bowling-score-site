@@ -101,6 +101,8 @@ description: "Task list for 012-settle-written-rolls"
 
 - [X] T019 2 回目のレビュー（同じ並びの値が繰り返されると、値の比べでは新旧を取り違える）に対応する: 書き込みの新旧を `updatedAt` の版で比べる（FR-1103・FR-1104、research.md の R1104・R1105、data-model.md の「つなぎの表示」.base と「届いた版」）。`src/data/event-store.js` に `versionOf` と `ScoreChange.version`、`src/data/firestore-sender.js` は書く前の版を `base` として返す、`src/data/outbox.js` は `earlier`・`mine`・`echoSeen` をやめて `base` と `latestSeen` で決める、`src/data/session.js` は `observe(docId, version)`。`tests/unit/outbox.test.js` を版で書き直し（[7]・[7,2]・戻しの [7] のあと前の更新が遅れて届く順を足した。前のコードで 5 件が落ちた）、`tests/e2e/rapid-input.spec.js` に「書き終えたら 30 秒を待たずにつなぎの表示が終わる」を足す
 
+- [X] T020 3 回目のレビュー（`updatedAt` はミリ秒の精度で、同じドキュメントへの書き込みが違う時刻になる保証が無い）に対応する: Firestore の `REQUEST_TIME` の定めを research.md の R1104 に出典とともに書き、spec.md の Assumptions と FR-1103 に、同じ版のときの扱い（値がつなぎの表示と同じなら終え、違えば続ける）と最悪の場合（この書き込みの値を最大 30 秒）を書く。`src/data/outbox.js` の `observe(docId, version, rolls)` に同じ版の扱いを足し、`src/data/session.js` から値も渡す。`tests/unit/outbox.test.js` に同じ版のテストを足す
+
 ---
 
 ## Dependencies & Execution Order
