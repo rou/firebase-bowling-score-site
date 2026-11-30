@@ -23,7 +23,7 @@ description: "Task list for 012-settle-written-rolls"
 
 ## Phase 1: Setup
 
-- [ ] T001 `src/data/outbox.js`（`doFlush`・`pendingFor`・`notify` の順）、`src/data/event-store.js`（`setOverlay`・`rollsOf`・`isPending`・`onScoreChange` と `notify` の順）、`src/data/session.js`（`setOverlay` と `watchConflicts` のつなぎ方）、`tests/unit/outbox.test.js`（`make` の形）を読み、直す所とテストの置き場所を決める（research.md の R1101〜R1105、contracts/outbox-settle.md）
+- [X] T001 `src/data/outbox.js`（`doFlush`・`pendingFor`・`notify` の順）、`src/data/event-store.js`（`setOverlay`・`rollsOf`・`isPending`・`onScoreChange` と `notify` の順）、`src/data/session.js`（`setOverlay` と `watchConflicts` のつなぎ方）、`tests/unit/outbox.test.js`（`make` の形）を読み、直す所とテストの置き場所を決める（research.md の R1101〜R1105、contracts/outbox-settle.md）
 
 ---
 
@@ -41,16 +41,16 @@ description: "Task list for 012-settle-written-rolls"
 
 ### Tests for User Story 1（先に書いて、失敗を確かめる）
 
-- [ ] T002 [P] [US1] `tests/unit/outbox.test.js` に「つなぎの表示（012）」の describe を足す: (a) `written` のあと `displayFor` が `after` を返し、`pendingFor` は `null`・`pending()` は空、(b) `notify()` の受け手の中で `displayFor` がすでに `after`（R1103）、(c) `serverRolls` が `after` と同じなら置かない（R1104）、(d) 送信待ちがあれば `displayFor` は送信待ちのいちばん新しい `after`（FR-1105）、(e) `observe(docId, after)` で終わり `null` に戻る、(f) `storage` に何も足されない（FR-1108。data-model.md の「つなぎの表示」.rolls）
-- [ ] T003 [P] [US1] `tests/e2e/rapid-input.spec.js` を作る（R1107）: ページから `import('/src/data/session.js')` し、`outbox.subscribe` の中で `lastWritten(docId)` が変わった最初の通知の中で `document.dispatchEvent(new KeyboardEvent('keydown', { key }))` を送る。(1) 「7」→「2」でサーバーの `rolls` が `[7, 2]`、見出しが次の人、(2) 10 フレーム目で「5」→「/」で 3 投目に進む（`seedEvent` で 9 フレーム分の `rolls` を入れておく）、(3) 8 投を続けて入力する間、`store.rollsOf` の長さが一度も短くならない（SC-1103）。`fixtures.js` の `clearAll`・`seedEvent`・`readScore`・`threePlayersOneLane` を使う
-- [ ] T004 [US1] T002 と T003 を、いまのコードで動かして失敗することを確かめ、失敗の内容を `specs/012-settle-written-rolls/loop-log.md` に書く（`npx vitest run tests/unit/outbox.test.js`、`npx firebase emulators:exec --only firestore,auth --project demo-bowling "npx playwright test rapid-input --project=iphone-se"`）
+- [X] T002 [P] [US1] `tests/unit/outbox.test.js` に「つなぎの表示（012）」の describe を足す: (a) `written` のあと `displayFor` が `after` を返し、`pendingFor` は `null`・`pending()` は空、(b) `notify()` の受け手の中で `displayFor` がすでに `after`（R1103）、(c) `serverRolls` が `after` と同じなら置かない（R1104）、(d) 送信待ちがあれば `displayFor` は送信待ちのいちばん新しい `after`（FR-1105）、(e) `observe(docId, after)` で終わり `null` に戻る、(f) `storage` に何も足されない（FR-1108。data-model.md の「つなぎの表示」.rolls）
+- [X] T003 [P] [US1] `tests/e2e/rapid-input.spec.js` を作る（R1107）: ページから `import('/src/data/session.js')` し、`outbox.subscribe` の中で `lastWritten(docId)` が変わった最初の通知の中で `document.dispatchEvent(new KeyboardEvent('keydown', { key }))` を送る。(1) 「7」→「2」でサーバーの `rolls` が `[7, 2]`、見出しが次の人、(2) 10 フレーム目で「5」→「/」で 3 投目に進む（`seedEvent` で 9 フレーム分の `rolls` を入れておく）、(3) 8 投を続けて入力する間、`store.rollsOf` の長さが一度も短くならない（SC-1103）。`fixtures.js` の `clearAll`・`seedEvent`・`readScore`・`threePlayersOneLane` を使う
+- [X] T004 [US1] T002 と T003 を、いまのコードで動かして失敗することを確かめ、失敗の内容を `specs/012-settle-written-rolls/loop-log.md` に書く（`npx vitest run tests/unit/outbox.test.js`、`npx firebase emulators:exec --only firestore,auth --project demo-bowling "npx playwright test rapid-input --project=iphone-se"`）
 
 ### Implementation for User Story 1
 
-- [ ] T005 [US1] `src/data/outbox.js` に、つなぎの表示を足す: メモリだけの `settling` の Map（data-model.md の「つなぎの表示」.rolls・.earlier・.timer）、deps の `serverRolls`（contracts/outbox-settle.md）、`doFlush` で `written` のとき op を外す前に置く（R1103・R1104）、`displayFor(docId)`、`observe(docId, rolls)` の「同じ値なら終えて `notify()`」。`pendingFor`・`pending()` は変えない
-- [ ] T006 [US1] `src/data/event-store.js` の `setOverlay(rollsFn, pendingFn)` を、表示の値（`rollsOf`）と送信待ちか（`isPending`）を別に受ける形にする。`pendingFn` を省いたら `rollsFn` を使う（contracts/outbox-settle.md）
-- [ ] T007 [US1] `src/data/session.js` で、`createOutbox` に `serverRolls: (id) => store.state.scores.get(id)?.rolls ?? null` を渡し、`store.setOverlay((id) => outbox.displayFor(id), (id) => outbox.pendingFor(id))` にし、`store.onScoreChange` で `hasPendingWrites` も `fromCache` も false の更新について `outbox.observe(ch.docId, ch.rolls)` を呼ぶ（R1105）
-- [ ] T008 [US1] T002 と T003 が通ることを確かめる（T004 と同じコマンド。`rapid-input` は全端末で）
+- [X] T005 [US1] `src/data/outbox.js` に、つなぎの表示を足す: メモリだけの `settling` の Map（data-model.md の「つなぎの表示」.rolls・.earlier・.timer）、deps の `serverRolls`（contracts/outbox-settle.md）、`doFlush` で `written` のとき op を外す前に置く（R1103・R1104）、`displayFor(docId)`、`observe(docId, rolls)` の「同じ値なら終えて `notify()`」。`pendingFor`・`pending()` は変えない
+- [X] T006 [US1] `src/data/event-store.js` の `setOverlay(rollsFn, pendingFn)` を、表示の値（`rollsOf`）と送信待ちか（`isPending`）を別に受ける形にする。`pendingFn` を省いたら `rollsFn` を使う（contracts/outbox-settle.md）
+- [X] T007 [US1] `src/data/session.js` で、`createOutbox` に `serverRolls: (id) => store.state.scores.get(id)?.rolls ?? null` を渡し、`store.setOverlay((id) => outbox.displayFor(id), (id) => outbox.pendingFor(id))` にし、`store.onScoreChange` で `hasPendingWrites` も `fromCache` も false の更新について `outbox.observe(ch.docId, ch.rolls)` を呼ぶ（R1105）
+- [X] T008 [US1] T002 と T003 が通ることを確かめる（T004 と同じコマンド。`rapid-input` は全端末で）
 
 **Checkpoint**: 続けて入力しても投球が消えない・無視されない（US1 だけで MVP）
 
@@ -64,12 +64,12 @@ description: "Task list for 012-settle-written-rolls"
 
 ### Tests for User Story 2（先に書いて、失敗を確かめる）
 
-- [ ] T009 [US2] `tests/unit/outbox.test.js` の「つなぎの表示（012）」に足す: (a) 続けて 2 回書けたら `rolls` が置き換わり、前の値の `observe` では終わらない（FR-1101・FR-1103。data-model.md の「つなぎの表示」.earlier）、(b) 書いた値ともどの前の値とも違う値の `observe` で終わる、(c) 「1 つ戻す」（`kind: 'undo'`）が書けたら置き換わり、戻す前の値が遅れて `observe` されても終わらない（User Story 2 のシナリオ 2）、(d) `rejected` と `undo-conflict` では置かず、前からのつなぎの表示はそのまま（Edge Cases）、(e) Vitest の偽の時計（`vi.useFakeTimers`）で、最後に置いてから `settleMs`（既定 30000）で終わり、置き換えるとかけ直される（R1106。deps の `timers`）、(f) 終えるたびに `notify()` が呼ばれる。T005 のあとのコードで、足したテストが失敗することを確かめる
+- [X] T009 [US2] `tests/unit/outbox.test.js` の「つなぎの表示（012）」に足す: (a) 続けて 2 回書けたら `rolls` が置き換わり、前の値の `observe` では終わらない（FR-1101・FR-1103。data-model.md の「つなぎの表示」.earlier）、(b) 書いた値ともどの前の値とも違う値の `observe` で終わる、(c) 「1 つ戻す」（`kind: 'undo'`）が書けたら置き換わり、戻す前の値が遅れて `observe` されても終わらない（User Story 2 のシナリオ 2）、(d) `rejected` と `undo-conflict` では置かず、前からのつなぎの表示はそのまま（Edge Cases）、(e) Vitest の偽の時計（`vi.useFakeTimers`）で、最後に置いてから `settleMs`（既定 30000）で終わり、置き換えるとかけ直される（R1106。deps の `timers`）、(f) 終えるたびに `notify()` が呼ばれる。T005 のあとのコードで、足したテストが失敗することを確かめる
 
 ### Implementation for User Story 2
 
-- [ ] T010 [US2] `src/data/outbox.js` に、`earlier` への積み方、`observe` の「前に書いた値なら続ける・どれとも違えば終える」、`settleMs` と `timers` の deps と 30 秒のタイマー（置くたびにかけ直し、終えたら消す）、`rejected`・`undo-conflict` で置かないことを足す（R1104〜R1106、data-model.md の移り変わり）。T009 が通ることを確かめる
-- [ ] T011 [US2] 上書きの通知と「1 つ戻す」とオフラインが変わらないことを確かめる: `npm run test:unit`（`conflicts.test.js`・`history.test.js` を含む）と、`npx firebase emulators:exec --only firestore,auth --project demo-bowling "npx playwright test conflict offline-sync input-lane edit-game connection-wait"`
+- [X] T010 [US2] `src/data/outbox.js` に、`earlier` への積み方、`observe` の「前に書いた値なら続ける・どれとも違えば終える」、`settleMs` と `timers` の deps と 30 秒のタイマー（置くたびにかけ直し、終えたら消す）、`rejected`・`undo-conflict` で置かないことを足す（R1104〜R1106、data-model.md の移り変わり）。T009 が通ることを確かめる
+- [X] T011 [US2] 上書きの通知と「1 つ戻す」とオフラインが変わらないことを確かめる: `npm run test:unit`（`conflicts.test.js`・`history.test.js` を含む）と、`npx firebase emulators:exec --only firestore,auth --project demo-bowling "npx playwright test conflict offline-sync input-lane edit-game connection-wait"`
 
 **Checkpoint**: つなぎの表示が spec のとおりに始まり、終わる
 
@@ -81,16 +81,16 @@ description: "Task list for 012-settle-written-rolls"
 
 **Independent Test**: quickstart.md の 3 と 4
 
-- [ ] T012 [US3] `input-lane` と `mark-icons` を 3 端末 × `--repeat-each=24`（各テスト 72 回）で動かし、失敗が 0 であることを確かめる（quickstart.md の 3。SC-1102）。結果を `specs/012-settle-written-rolls/loop-log.md` に書く。`playwright.config.js` に `retries` が無いことも確かめる（FR-1111）
-- [ ] T013 [US3] `time npm run test:e2e` で全体を動かし、所要時間と件数（通過・失敗・スキップ）を `specs/012-settle-written-rolls/loop-log.md` に書く（SC-1105。直す前は 482 秒、241 件通過・1 件失敗・2 件スキップ）
+- [X] T012 [US3] `input-lane` と `mark-icons` を 3 端末 × `--repeat-each=24`（各テスト 72 回）で動かし、失敗が 0 であることを確かめる（quickstart.md の 3。SC-1102）。結果を `specs/012-settle-written-rolls/loop-log.md` に書く。`playwright.config.js` に `retries` が無いことも確かめる（FR-1111）。繰り返しで、ほかの原因の失敗が見つかったら、原因を確かめてから直す（待ちや retries は足さない）。1 回目で見つかった `tests/e2e/mark-icons.spec.js` の `buttonLook`（2 つのボタンを別々の呼び出しで読み、その間の描き直しで外された古いボタンを読む）は、1 回の呼び出しで同時に読む `buttonLooks` に直した（R1108）
+- [X] T013 [US3] `time npm run test:e2e` で全体を動かし、所要時間と件数（通過・失敗・スキップ）を `specs/012-settle-written-rolls/loop-log.md` に書く（SC-1105。直す前は 482 秒、241 件通過・1 件失敗・2 件スキップ）
 
 ---
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T014 [P] `specs/001-bowling-score-sharing/research.md` の R1 に、つなぎの表示の段落を足す（トランザクションは手元のキャッシュに先に入らないので、書けてからサーバーの値が届くまで書いた値を出す。012 の R1101 を参照。R1109）
-- [ ] T015 [P] `CLAUDE.md` を直す: 「現在の状態」に 012 を足し、「画面のテストは…まれに落ちることがある」を直したことに書き換える。「実装で気をつけること」の送信待ちリストの行に、`displayFor`（表示）と `pendingFor`（送信待ち）の使い分けと、`observe` で届いたことを知らせる決まりを足す（R1109）
-- [ ] T016 `npm run test:unit` と `npm run test:rules` を通す（T013 で `test:e2e` は通っている。T014・T015 のあとにコードを変えたら、`test:e2e` ももう一度通す）
+- [X] T014 [P] `specs/001-bowling-score-sharing/research.md` の R1 に、つなぎの表示の段落を足す（トランザクションは手元のキャッシュに先に入らないので、書けてからサーバーの値が届くまで書いた値を出す。012 の R1101 を参照。R1109）
+- [X] T015 [P] `CLAUDE.md` を直す: 「現在の状態」に 012 を足し、「画面のテストは…まれに落ちることがある」を直したことに書き換える。「実装で気をつけること」の送信待ちリストの行に、`displayFor`（表示）と `pendingFor`（送信待ち）の使い分けと、`observe` で届いたことを知らせる決まりを足す（R1109）
+- [X] T016 `npm run test:unit` と `npm run test:rules` を通す（T013 で `test:e2e` は通っている。T014・T015 のあとにコードを変えたら、`test:e2e` ももう一度通す）
 - [ ] T017 quickstart.md の 5（手での確かめ）を行う（利用者が行う）
 
 ---

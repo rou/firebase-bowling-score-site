@@ -37,8 +37,11 @@ function createEventStore(eventId) {
   };
   const listeners = new Set();
   const changeListeners = new Set();
+  /** 表示に重ねる値（rollsOf）と、送信待ちか（isPending）。012 で別にした（contracts/outbox-settle.md） */
   /** @type {(docId: string) => number[] | null} */
   let overlay = () => null;
+  /** @type {(docId: string) => number[] | null} */
+  let pendingOverlay = () => null;
 
   let scheduled = false;
   const notify = () => {
@@ -112,8 +115,12 @@ function createEventStore(eventId) {
     subscribe(fn) { listeners.add(fn); fn(state); return () => listeners.delete(fn); },
     /** サーバーから届いたスコアの変化を受け取る（上書きの検出、FR-031） */
     onScoreChange(fn) { changeListeners.add(fn); return () => changeListeners.delete(fn); },
-    /** 送信待ちの操作を表示に重ねる関数を設定する（T039） */
-    setOverlay(fn) { overlay = fn; notify(); },
+    /**
+     * 表示に重ねる関数を設定する（T039）。pendingFn を省いたら rollsFn で「送信待ち」かを決める
+     * @param {(docId: string) => number[] | null} rollsFn
+     * @param {(docId: string) => number[] | null} [pendingFn]
+     */
+    setOverlay(rollsFn, pendingFn = rollsFn) { overlay = rollsFn; pendingOverlay = pendingFn; notify(); },
     refresh: notify,
     /** 画面に出す rolls（送信待ちの操作を重ねたもの） */
     rollsOf(docId) {
@@ -121,8 +128,8 @@ function createEventStore(eventId) {
       if (o) return o;
       return state.scores.get(docId)?.rolls ?? [];
     },
-    /** 送信待ちの操作があるか */
-    isPending(docId) { return overlay(docId) !== null; },
+    /** 送信待ちの操作があるか（送り終えたつなぎの表示は含めない。012 の FR-1106） */
+    isPending(docId) { return pendingOverlay(docId) !== null; },
   };
 }
 

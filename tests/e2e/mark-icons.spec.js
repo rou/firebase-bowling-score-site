@@ -306,10 +306,16 @@ const colorsOf = (page) => page.evaluate(() => {
   return [...sheetMarks, ...legendMarks];
 });
 
-const buttonLook = (page, sel) => page.locator(sel).evaluate((n) => {
-  const s = getComputedStyle(n);
+// 2 つのボタンの見た目を、1 回の呼び出しで同時に読む。locator ごとに読むと、その間に監視の更新で入力画面が
+// 描き直されたとき、外された古いボタンを読んで値が空になる（012 の T012 で 1080 回中 1 回）
+const buttonLooks = (page, a, b) => page.evaluate((sels) => sels.map((sel) => {
+  const s = getComputedStyle(document.querySelector(sel));
   return { bg: s.backgroundColor, border: s.borderTopColor, color: s.color, opacity: s.opacity };
-});
+}), [a, b]);
+const expectSameLook = async (page, a, b) => {
+  const [x, y] = await buttonLooks(page, a, b);
+  expect(x).toEqual(y);
+};
 
 test.describe('印の色（011 の US2）', () => {
   for (const scheme of ['light', 'dark']) {
@@ -328,7 +334,7 @@ test.describe('印の色（011 の US2）', () => {
       await page.goto(`/#/e/${eventId}/input/l1`);
       await expect(big(page)).toBeEnabled();
       await expect(digit(page, 1)).toBeEnabled();
-      expect(await buttonLook(page, '.keys button.big')).toEqual(await buttonLook(page, '.keys button[data-pins="1"]:not(.big)'));
+      await expectSameLook(page, '.keys button.big', '.keys button[data-pins="1"]:not(.big)');
 
       // 押せないとき: 押せない数字のボタンと同じ見た目
       await clearAll();
@@ -336,7 +342,7 @@ test.describe('印の色（011 の US2）', () => {
       await page.goto(`/#/e/${done}/input/l1`);
       await expect(big(page)).toBeDisabled();
       await expect(digit(page, 1)).toBeDisabled();
-      expect(await buttonLook(page, '.keys button.big')).toEqual(await buttonLook(page, '.keys button[data-pins="1"]:not(.big)'));
+      await expectSameLook(page, '.keys button.big', '.keys button[data-pins="1"]:not(.big)');
     });
   }
 });

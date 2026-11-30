@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { decide, createOutbox, memoryStorage } from '../../src/data/outbox.js';
 
 describe('decide: トランザクションの中での判定（research.md の R2）', () => {
@@ -134,5 +134,155 @@ describe('createOutbox: 送信待ちリスト（research.md の R1）', () => {
     box.subscribe(() => counts.push(box.pending().length));
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [1] });
     expect(counts.at(-1)).toBe(1);
+  });
+});
+
+describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
+  let storage;
+  beforeEach(() => { storage = memoryStorage(); });
+
+  const make = (send, extra = {}) => createOutbox({ eventId: 'e1', storage, send, autoRetry: false, ...extra });
+  const written = async () => ({ status: 'written' });
+
+  it('書けたあと、displayFor は書いた値を返す。pendingFor と pending() は送信待ちだけ（FR-1101・FR-1106）', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    expect(box.pendingFor('p1_1')).toBeNull();
+    expect(box.pending()).toHaveLength(0);
+    expect(box.displayFor('p2_1')).toBeNull();
+  });
+
+  it('op を外したときの通知の中で、displayFor はすでに書いた値（巻き戻りの隙間を作らない、R1103）', async () => {
+    const box = make(written);
+    const seen = [];
+    box.subscribe(() => seen.push(box.displayFor('p1_1')));
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(seen).toEqual([[7], [7]]);
+  });
+
+  it('書けた時点で手元のサーバーの値が同じなら、置かない（FR-1104）', async () => {
+    const box = make(written, { serverRolls: () => [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('送信待ちがあれば、displayFor は送信待ちのいちばん新しい値（FR-1105）', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+  });
+
+  it('サーバーから同じ値が届いたら終える（FR-1103）', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    let calls = 0;
+    box.subscribe(() => { calls++; });
+    box.observe('p1_1', [7]);
+    expect(box.displayFor('p1_1')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('つなぎの表示は保存しない（FR-1108）', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    const again = make(written);
+    expect(again.displayFor('p1_1')).toBeNull();
+  });
+});
+
+describe('つなぎの表示の終え方（012、research.md の R1104〜R1106）', () => {
+  let storage;
+  beforeEach(() => { storage = memoryStorage(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  const make = (send, extra = {}) => createOutbox({ eventId: 'e1', storage, send, autoRetry: false, ...extra });
+  const written = async () => ({ status: 'written' });
+
+  it('続けて書けたら置き換え、前に書いた値が遅れて届いても終えない（FR-1101・FR-1103）', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+    box.observe('p1_1', [7]);
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+    box.observe('p1_1', [7, 2]);
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('この端末が書いたどの値とも違う値が届いたら終える（ほかの端末の変更）', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    let calls = 0;
+    box.subscribe(() => { calls++; });
+    box.observe('p1_1', [9]);
+    expect(box.displayFor('p1_1')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('「1 つ戻す」が書けたら置き換え、戻す前の値が遅れて届いても終えない', async () => {
+    const box = make(written);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', [7, 2]);
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', [7]);
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('拒否と「1 つ戻す」の食い違いでは置かず、前からのつなぎの表示はそのまま（Edge Cases）', async () => {
+    const results = [{ status: 'written' }, { status: 'rejected', reason: 'expired' }, { status: 'undo-conflict' }];
+    const box = make(async () => results.shift());
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7], after: [] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    const fresh = make(async () => ({ status: 'rejected', reason: 'expired' }));
+    fresh.enqueue({ kind: 'set', docId: 'p2_1', before: [], after: [5] });
+    await fresh.flush();
+    expect(fresh.displayFor('p2_1')).toBeNull();
+  });
+
+  it('最後に置いてから 30 秒で終え、置き換えるとかけ直す（R1106）', async () => {
+    vi.useFakeTimers();
+    const box = make(written);
+    let calls = 0;
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    vi.advanceTimersByTime(20_000);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    box.subscribe(() => { calls++; });
+    vi.advanceTimersByTime(20_000);
+    expect(box.displayFor('p1_1')).toEqual([7, 2]);
+    vi.advanceTimersByTime(10_000);
+    expect(box.displayFor('p1_1')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('settleMs と timers を差し替えられる', async () => {
+    const timers = [];
+    const box = make(written, {
+      settleMs: 5,
+      timers: { set: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clear: () => {} },
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(timers.map((t) => t.ms)).toEqual([5]);
+    timers[0].fn();
+    expect(box.displayFor('p1_1')).toBeNull();
   });
 });

@@ -51,9 +51,15 @@ const newOpId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}-${
  *   send: (op: Op) => Promise<SendResult>,
  *   onResult?: (op: Op, res: SendResult) => void,
  *   autoRetry?: boolean,
+ *   serverRolls?: (docId: string) => number[] | null,
+ *   settleMs?: number,
+ *   timers?: { set: (fn: () => void, ms: number) => any, clear: (id: any) => void },
  * }} deps
  */
-export function createOutbox({ eventId, storage, send, onResult, autoRetry = true }) {
+export function createOutbox({
+  eventId, storage, send, onResult, autoRetry = true, serverRolls,
+  settleMs = 30_000, timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
+}) {
   const KEY = `bowling:${eventId}:outbox`;
   const FAILED = `bowling:${eventId}:failed`;
   const LAST = `bowling:${eventId}:lastWritten`;
@@ -66,6 +72,25 @@ export function createOutbox({ eventId, storage, send, onResult, autoRetry = tru
   let retryTimer = null;
   let retryDelay = 2000;
   const listeners = new Set();
+  // つなぎの表示（012 の R1101、data-model.md）: 送り終えたが、まだサーバーから届いていない最新の値。メモリだけに持つ
+  /** @type {Map<string, { rolls: number[], earlier: number[][], timer: any }>} */
+  const settling = new Map();
+
+  function endSettle(docId) {
+    const s = settling.get(docId);
+    if (!s) return false;
+    timers.clear(s.timer);
+    settling.delete(docId);
+    return true;
+  }
+  /** 置く（続けて書けたら置き換え、前の値を earlier に覚える）。30 秒のタイマーは置くたびにかけ直す（R1106） */
+  function placeSettle(docId, rolls) {
+    const prev = settling.get(docId);
+    if (prev) timers.clear(prev.timer);
+    const earlier = prev ? [...prev.earlier, prev.rolls] : [];
+    const timer = timers.set(() => { if (endSettle(docId)) notify(); }, settleMs);
+    settling.set(docId, { rolls, earlier, timer });
+  }
 
   const persist = () => save(storage, KEY, ops);
   const notify = () => { for (const fn of listeners) fn(); };
@@ -92,6 +117,12 @@ export function createOutbox({ eventId, storage, send, onResult, autoRetry = tru
       }
       sendingId = null;
       retryDelay = 2000;
+      // op を外す前に、つなぎの表示を置く（外したときの描き直しで、前の値に戻って見えないように。R1103）
+      if (res.status === 'written') {
+        const server = serverRolls?.(op.docId) ?? null;
+        if (eq(server, op.after)) endSettle(op.docId);
+        else placeSettle(op.docId, op.after);
+      }
       ops = ops.filter((o) => o.opId !== op.opId);
       persist();
       if (res.status === 'written') {
@@ -124,6 +155,19 @@ export function createOutbox({ eventId, storage, send, onResult, autoRetry = tru
     pendingFor(docId) {
       for (let i = ops.length - 1; i >= 0; i--) if (ops[i].docId === docId) return ops[i].after;
       return null;
+    },
+    /** 画面に出す値: 送信待ちのいちばん新しい after → つなぎの表示 → null（012 の R1102） */
+    displayFor(docId) {
+      return api.pendingFor(docId) ?? settling.get(docId)?.rolls ?? null;
+    },
+    /** サーバーで確定した値が届いたことを知らせる。つなぎの表示を終えるかを決める（012 の R1105） */
+    observe(docId, rolls) {
+      const s = settling.get(docId);
+      if (!s) return;
+      // この端末が前に書いた値（遅れて届いた古い値）なら続ける。同じ値か、どれとも違う値（ほかの端末の変更）なら終える
+      if (!eq(rolls, s.rolls) && s.earlier.some((r) => eq(r, rolls))) return;
+      endSettle(docId);
+      notify();
     },
     /** まだ送っていない、そのドキュメントの最後の操作だけ取り消せる */
     cancel(opId) {
