@@ -140,12 +140,17 @@ describe('createOutbox: 送信待ちリスト（research.md の R1）', () => {
 describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
   let storage;
   beforeEach(() => { storage = memoryStorage(); });
+  afterEach(() => { vi.useRealTimers(); });
 
   const make = (send, extra = {}) => createOutbox({ eventId: 'e1', storage, send, autoRetry: false, ...extra });
-  const written = async () => ({ status: 'written' });
+  // サーバーの版を 1, 2, 3, … と進める送り方。書く前の版を base として返す（firestore-sender.js と同じ形）
+  const server = () => {
+    let v = 0;
+    return { send: async () => ({ status: 'written', base: v++ }), get version() { return v; } };
+  };
 
   it('書けたあと、displayFor は書いた値を返す。pendingFor と pending() は送信待ちだけ（FR-1101・FR-1106）', async () => {
-    const box = make(written);
+    const box = make(server().send);
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     await box.flush();
     expect(box.displayFor('p1_1')).toEqual([7]);
@@ -155,7 +160,7 @@ describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
   });
 
   it('op を外したときの通知の中で、displayFor はすでに書いた値（巻き戻りの隙間を作らない、R1103）', async () => {
-    const box = make(written);
+    const box = make(server().send);
     const seen = [];
     box.subscribe(() => seen.push(box.displayFor('p1_1')));
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
@@ -163,88 +168,98 @@ describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
     expect(seen).toEqual([[7], [7]]);
   });
 
-  it('送信中にこの書き込みがもう届いていたら、置かない（FR-1104）', async () => {
-    let box;
-    box = make(async () => { box.observe('p1_1', [7]); return { status: 'written' }; });
-    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
-    await box.flush();
-    expect(box.displayFor('p1_1')).toBeNull();
-  });
-
   it('送信待ちがあれば、displayFor は送信待ちのいちばん新しい値（FR-1105）', async () => {
-    const box = make(written);
+    const box = make(server().send);
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     await box.flush();
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
     expect(box.displayFor('p1_1')).toEqual([7, 2]);
   });
 
-  it('サーバーから同じ値が届いたら終える（FR-1103）', async () => {
-    const box = make(written);
+  it('この書き込みの版（base より新しい版）が届いたら終え、通知する（FR-1103）', async () => {
+    const box = make(server().send);
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     await box.flush();
     let calls = 0;
     box.subscribe(() => { calls++; });
-    box.observe('p1_1', [7]);
+    box.observe('p1_1', 0);
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 1);
     expect(box.displayFor('p1_1')).toBeNull();
     expect(calls).toBe(1);
   });
 
-  it('つなぎの表示は保存しない（FR-1108）', async () => {
-    const box = make(written);
+  it('送信中に、この書き込みの版がもう届いていたら置かない（FR-1104）', async () => {
+    let box;
+    box = make(async () => { box.observe('p1_1', 1); return { status: 'written', base: 0 }; });
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     await box.flush();
-    const again = make(written);
-    expect(again.displayFor('p1_1')).toBeNull();
+    expect(box.displayFor('p1_1')).toBeNull();
   });
-});
 
-describe('つなぎの表示の終え方（012、research.md の R1104〜R1106）', () => {
-  let storage;
-  beforeEach(() => { storage = memoryStorage(); });
-  afterEach(() => { vi.useRealTimers(); });
-
-  const make = (send, extra = {}) => createOutbox({ eventId: 'e1', storage, send, autoRetry: false, ...extra });
-  const written = async () => ({ status: 'written' });
-
-  it('続けて書けたら置き換え、前に書いた値が遅れて届いても終えない（FR-1101・FR-1103）', async () => {
-    const box = make(written);
+  it('続けて書けたら置き換え、前の書き込みの版が遅れて届いても終えない（FR-1101・FR-1103）', async () => {
+    const box = make(server().send);
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
     await box.flush();
     expect(box.displayFor('p1_1')).toEqual([7, 2]);
-    box.observe('p1_1', [7]);
+    box.observe('p1_1', 1);
     expect(box.displayFor('p1_1')).toEqual([7, 2]);
-    box.observe('p1_1', [7, 2]);
+    box.observe('p1_1', 2);
     expect(box.displayFor('p1_1')).toBeNull();
   });
 
-  it('この端末が書いたどの値とも違う値が届いたら終える（ほかの端末の変更）', async () => {
-    const box = make(written);
+  it('PR #22: [7]・[7,2]・「1 つ戻す」の [7] が書けたあと、前の [7] と [7,2] が遅れて届いても戻らない', async () => {
+    const box = make(server().send);
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
-    await box.flush();
-    let calls = 0;
-    box.subscribe(() => { calls++; });
-    box.observe('p1_1', [9]);
-    expect(box.displayFor('p1_1')).toBeNull();
-    expect(calls).toBe(1);
-  });
-
-  it('「1 つ戻す」が書けたら置き換え、戻す前の値が遅れて届いても終えない', async () => {
-    const box = make(written);
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
-    await box.flush();
     box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
     await box.flush();
     expect(box.displayFor('p1_1')).toEqual([7]);
-    box.observe('p1_1', [7, 2]);
+    box.observe('p1_1', 1); // 最初の [7]
     expect(box.displayFor('p1_1')).toEqual([7]);
-    box.observe('p1_1', [7]);
+    box.observe('p1_1', 2); // [7, 2]
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 3); // 戻しの [7]
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: 送信中に、この書き込みとほかの端末の更新が続けて届いたら、送信の成功で古い値を置かない', async () => {
+    let box;
+    box = make(async () => {
+      box.observe('p1_1', 1); // この書き込み
+      box.observe('p1_1', 2); // ほかの端末
+      return { status: 'written', base: 0 };
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: ほかの端末の更新が先に書かれ、その上にこの書き込みが書けたときは置く', async () => {
+    let box;
+    box = make(async () => {
+      box.observe('p1_1', 1); // ほかの端末（この書き込みは、これを読んでから書いた）
+      return { status: 'written', base: 1 };
+    });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    await box.flush();
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 2);
+    expect(box.displayFor('p1_1')).toBeNull();
+  });
+
+  it('PR #22: ほかの端末の更新は、この端末が前に書いた値と同じでも終える', async () => {
+    const box = make(server().send);
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
+    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    await box.flush();
+    box.observe('p1_1', 3); // ほかの端末が [7] に戻した（版は新しい）
     expect(box.displayFor('p1_1')).toBeNull();
   });
 
   it('拒否と「1 つ戻す」の食い違いでは置かず、前からのつなぎの表示はそのまま（Edge Cases）', async () => {
-    const results = [{ status: 'written' }, { status: 'rejected', reason: 'expired' }, { status: 'undo-conflict' }];
+    const results = [{ status: 'written', base: 0 }, { status: 'rejected', reason: 'expired' }, { status: 'undo-conflict' }];
     const box = make(async () => results.shift());
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
@@ -259,7 +274,7 @@ describe('つなぎの表示の終え方（012、research.md の R1104〜R1106�
 
   it('最後に置いてから 30 秒で終え、置き換えるとかけ直す（R1106）', async () => {
     vi.useFakeTimers();
-    const box = make(written);
+    const box = make(server().send);
     let calls = 0;
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     await box.flush();
@@ -276,7 +291,7 @@ describe('つなぎの表示の終え方（012、research.md の R1104〜R1106�
 
   it('settleMs と timers を差し替えられる', async () => {
     const timers = [];
-    const box = make(written, {
+    const box = make(server().send, {
       settleMs: 5,
       timers: { set: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clear: () => {} },
     });
@@ -287,53 +302,11 @@ describe('つなぎの表示の終え方（012、research.md の R1104〜R1106�
     expect(box.displayFor('p1_1')).toBeNull();
   });
 
-  it('PR #22: 「1 つ戻す」が書けたとき、送信中に何も届いていなければ置き換え、戻す前の値が遅れて届いても戻らない', async () => {
-    const box = make(written);
-    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
-    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
-    await box.flush();
-    expect(box.displayFor('p1_1')).toEqual([7]);
-    box.observe('p1_1', [7, 2]);
-    expect(box.displayFor('p1_1')).toEqual([7]);
-    box.observe('p1_1', [7]);
-    expect(box.displayFor('p1_1')).toBeNull();
-  });
-
-  it('PR #22: 送信中に、この書き込みとほかの端末の値が続けて届いたら、送信の成功で古い値を置かない', async () => {
-    let box;
-    box = make(async () => {
-      box.observe('p1_1', [7]);
-      box.observe('p1_1', [9], { mine: false });
-      return { status: 'written' };
-    });
+  it('つなぎの表示は保存しない（FR-1108）', async () => {
+    const box = make(server().send);
     box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
     await box.flush();
-    expect(box.displayFor('p1_1')).toBeNull();
-  });
-
-  it('PR #22: ほかの端末の更新は、この端末が前に書いた値と同じでも終える', async () => {
-    const box = make(written);
-    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
-    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
-    await box.flush();
-    box.observe('p1_1', [7], { mine: false });
-    expect(box.displayFor('p1_1')).toBeNull();
-  });
-
-  it('PR #22: 送信中に、つなぎの表示より前の自分の値が遅れて届いても、送信中の書き込みが届いたとはみなさない', async () => {
-    let box;
-    let step = 0;
-    box = make(async () => {
-      step++;
-      if (step === 3) box.observe('p1_1', [7]);
-      return { status: 'written' };
-    });
-    box.enqueue({ kind: 'set', docId: 'p1_1', before: [], after: [7] });
-    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
-    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
-    await box.flush();
-    expect(box.displayFor('p1_1')).toEqual([7]);
-    box.observe('p1_1', [7, 2]);
-    expect(box.displayFor('p1_1')).toEqual([7]);
+    const again = make(server().send);
+    expect(again.displayFor('p1_1')).toBeNull();
   });
 });

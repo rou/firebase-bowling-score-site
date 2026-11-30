@@ -99,6 +99,8 @@ description: "Task list for 012-settle-written-rolls"
 
 - [X] T018 つなぎの表示の始まりと終わりを、値だけでなく書き込みの元で決める（FR-1103・FR-1104、research.md の R1104・R1105）: `src/data/outbox.js` の deps の `serverRolls` をやめ、送信中の op と `echoSeen`（送信中にその書き込みが `mine` で届いたか）で置くかを決める。`observe(docId, rolls, { mine })` で、ほかの端末の更新は前に書いた値と同じでも終える。`src/data/session.js` は `updatedBy` と自分の uid で `mine` を決める。`tests/unit/outbox.test.js` に、「1 つ戻す」・送信中にほかの端末の値が届いたとき・ほかの端末が前の値に戻したとき・前の自分の値が送信中に遅れて届いたときのテストを足す（前のコードで 3 件が落ちることを確かめた）
 
+- [X] T019 2 回目のレビュー（同じ並びの値が繰り返されると、値の比べでは新旧を取り違える）に対応する: 書き込みの新旧を `updatedAt` の版で比べる（FR-1103・FR-1104、research.md の R1104・R1105、data-model.md の「つなぎの表示」.base と「届いた版」）。`src/data/event-store.js` に `versionOf` と `ScoreChange.version`、`src/data/firestore-sender.js` は書く前の版を `base` として返す、`src/data/outbox.js` は `earlier`・`mine`・`echoSeen` をやめて `base` と `latestSeen` で決める、`src/data/session.js` は `observe(docId, version)`。`tests/unit/outbox.test.js` を版で書き直し（[7]・[7,2]・戻しの [7] のあと前の更新が遅れて届く順を足した。前のコードで 5 件が落ちた）、`tests/e2e/rapid-input.spec.js` に「書き終えたら 30 秒を待たずにつなぎの表示が終わる」を足す
+
 ---
 
 ## Dependencies & Execution Order

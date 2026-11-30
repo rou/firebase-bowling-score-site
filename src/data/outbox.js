@@ -43,7 +43,7 @@ const newOpId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}-${
 
 /**
  * @typedef {{ opId: string, kind: 'set'|'undo', docId: string, before: number[], after: number[], createdAt: number }} Op
- * @typedef {{ status: 'written', replaced?: number[]|null } | { status: 'undo-conflict' } | { status: 'rejected', reason: string }} SendResult
+ * @typedef {{ status: 'written', replaced?: number[]|null, base?: number } | { status: 'undo-conflict' } | { status: 'rejected', reason: string }} SendResult
  *
  * @param {{
  *   eventId: string,
@@ -71,12 +71,14 @@ export function createOutbox({
   let retryTimer = null;
   let retryDelay = 2000;
   const listeners = new Set();
-  // つなぎの表示（012 の R1101、data-model.md）: 送り終えたが、まだサーバーから届いていない最新の値。メモリだけに持つ
-  /** @type {Map<string, { rolls: number[], earlier: number[][], timer: any }>} */
+  // つなぎの表示（012 の R1101、data-model.md）: 送り終えたが、まだサーバーから届いていない最新の値。メモリだけに持つ。
+  // base は、その書き込みが置き換えたサーバーの版（書く前の updatedAt）。届いた更新の版が base より新しければ、
+  // この書き込みか、そのあとの書き込みが届いたことになる（R1104・R1105）
+  /** @type {Map<string, { rolls: number[], base: number, timer: any }>} */
   const settling = new Map();
-  /** 送信中の op と、送信中にこの端末のその書き込みがサーバーから届いたか（012 の R1104） */
-  let sendingOp = null;
-  let echoSeen = false;
+  /** ドキュメントごとに、届いた確定した更新のいちばん新しい版 */
+  /** @type {Map<string, number>} */
+  const latestSeen = new Map();
 
   function endSettle(docId) {
     const s = settling.get(docId);
@@ -85,13 +87,12 @@ export function createOutbox({
     settling.delete(docId);
     return true;
   }
-  /** 置く（続けて書けたら置き換え、前の値を earlier に覚える）。30 秒のタイマーは置くたびにかけ直す（R1106） */
-  function placeSettle(docId, rolls) {
+  /** 置く（続けて書けたら置き換える）。30 秒のタイマーは置くたびにかけ直す（R1106） */
+  function placeSettle(docId, rolls, base) {
     const prev = settling.get(docId);
     if (prev) timers.clear(prev.timer);
-    const earlier = prev ? [...prev.earlier, prev.rolls] : [];
     const timer = timers.set(() => { if (endSettle(docId)) notify(); }, settleMs);
-    settling.set(docId, { rolls, earlier, timer });
+    settling.set(docId, { rolls, base, timer });
   }
 
   const persist = () => save(storage, KEY, ops);
@@ -107,15 +108,12 @@ export function createOutbox({
     while (ops.length > 0) {
       const op = ops[0];
       sendingId = op.opId;
-      sendingOp = op;
-      echoSeen = false;
       let res;
       try {
         res = await send(op);
       } catch {
         // 通信できないなど。残しておき、あとでやり直す
         sendingId = null;
-        sendingOp = null;
         scheduleRetry();
         notify();
         return;
@@ -123,12 +121,12 @@ export function createOutbox({
       sendingId = null;
       retryDelay = 2000;
       // op を外す前に、つなぎの表示を置く（外したときの描き直しで、前の値に戻って見えないように。R1103）。
-      // 送信中にこの書き込みがもう届いていたら置かず、前からのつなぎの表示も終える（R1104）
+      // この書き込みが置き換えた版より新しい更新がもう届いていたら置かず、前からのつなぎの表示も終える（R1104）
       if (res.status === 'written') {
-        if (echoSeen) endSettle(op.docId);
-        else placeSettle(op.docId, op.after);
+        const base = typeof res.base === 'number' ? res.base : -Infinity;
+        if ((latestSeen.get(op.docId) ?? -Infinity) > base) endSettle(op.docId);
+        else placeSettle(op.docId, op.after, base);
       }
-      sendingOp = null;
       ops = ops.filter((o) => o.opId !== op.opId);
       persist();
       if (res.status === 'written') {
@@ -167,22 +165,19 @@ export function createOutbox({
       return api.pendingFor(docId) ?? settling.get(docId)?.rolls ?? null;
     },
     /**
-     * サーバーで確定した値が届いたことを知らせる。つなぎの表示を終えるかを決める（012 の R1105）。
-     * mine は、その更新をこの端末が書いたか（session.js が updatedBy と自分の uid で決める）
+     * サーバーで確定した更新が届いたことを、その版（updatedAt を数にしたもの）と一緒に知らせる（012 の R1105）。
+     * 版がつなぎの表示の base より新しければ（この書き込みか、そのあとの書き込み）終える。古ければ（遅れて届いた前の更新）続ける
      * @param {string} docId
-     * @param {number[]} rolls
-     * @param {{ mine?: boolean }} [from]
+     * @param {number} version
      */
-    observe(docId, rolls, { mine = true } = {}) {
+    observe(docId, version) {
+      if (typeof version !== 'number') return;
+      latestSeen.set(docId, Math.max(latestSeen.get(docId) ?? -Infinity, version));
       const s = settling.get(docId);
-      if (s) {
-        // この端末が前に書いた値が遅れて届いたなら続ける。同じ値、どれとも違う値、ほかの端末の更新なら終える
-        if (mine && !eq(rolls, s.rolls) && s.earlier.some((r) => eq(r, rolls))) return;
+      if (s && version > s.base) {
         endSettle(docId);
         notify();
       }
-      // 送信中の書き込みが、送信の成功より先に届いた（R1104）
-      if (mine && sendingOp?.docId === docId && eq(rolls, sendingOp.after)) echoSeen = true;
     },
     /** まだ送っていない、そのドキュメントの最後の操作だけ取り消せる */
     cancel(opId) {

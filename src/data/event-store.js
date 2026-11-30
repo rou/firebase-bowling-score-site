@@ -10,8 +10,17 @@ import { isValidRolls } from '../score/bowling.js';
  * @typedef {{ id: string, name: string, family: string, lane: string|null, handicap: number, order: number }} Player
  * @typedef {{ id: string, playerId: string, game: number, rolls: number[], lane: string|null, order: number,
  *   handicap: number, updatedBy: string|null, updatedAtMs: number|null, pending: boolean }} Score
- * @typedef {{ docId: string, rolls: number[], updatedBy: string|null, hasPendingWrites: boolean, fromCache: boolean }} ScoreChange
+ * @typedef {{ docId: string, rolls: number[], updatedBy: string|null, version: number|null, hasPendingWrites: boolean, fromCache: boolean }} ScoreChange
  */
+
+/**
+ * サーバーの Timestamp を、比べられる数（マイクロ秒）にする。無ければ null（012 の R1104）
+ * @param {{ seconds: number, nanoseconds: number } | null | undefined} ts
+ */
+export function versionOf(ts) {
+  if (!ts || typeof ts.seconds !== 'number') return null;
+  return ts.seconds * 1e6 + Math.floor((ts.nanoseconds ?? 0) / 1000);
+}
 
 const stores = new Map();
 
@@ -100,6 +109,7 @@ function createEventStore(eventId) {
         docId: id,
         rolls,
         updatedBy: d.updatedBy ?? null,
+        version: versionOf(d.updatedAt),
         hasPendingWrites: change.doc.metadata.hasPendingWrites,
         fromCache: snap.metadata.fromCache,
       };

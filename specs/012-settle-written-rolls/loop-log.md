@@ -121,3 +121,11 @@
 - 直した所: `src/data/outbox.js`・`src/data/session.js`、`tests/unit/outbox.test.js`（4 件足し、1 件を置き換え。前のコードで 3 件が落ちた）、spec.md（FR-1103・FR-1104・Edge Cases・Assumptions）、plan.md、research.md（R1104・R1105）、data-model.md、contracts、tasks.md（T018）
 - 判定し直し（印は変えない）: CHK001 — 満たす — FR-1101・FR-1104（送信中に届いたら置かない）。CHK002 — 満たす — FR-1103（ほかの端末の書き込みを足した）。CHK006 — 満たす — Assumptions（書いた人で見分ける）。CHK008 — 満たす — FR-1103。CHK013 — 満たす — contracts（`observe` の `mine` で外から渡す）。CHK020 — 満たす — User Story 2 のシナリオ 3 と FR-1103。CHK025 — 満たす — FR-1104・Edge Cases
 - テスト: test:unit 242 件、test:rules 63 件、test:e2e 251 件通過・2 件スキップ（476 秒）
+
+## 2026-11-30 impl-loop: PR #22 のレビュー 2 往復目
+
+- 指摘 1 件（対応）: outbox.js:180（Major）— [7]・[7,2]・「1 つ戻す」の [7] が書けたあと、最初の [7] が遅れて届くと、いまの値と同じ並びなので終え、続く [7,2] が出る → 値の比べ（`earlier`・`mine`・`echoSeen`）をやめ、`updatedAt` の版で新旧を比べる形にした（T019、R1104・R1105）
+- 本文の Architecture findings（Trivial）: 同じ uid のほかのタブが前の値を繰り返すと古い更新と取り違える・送信中に別の確定した更新を見ていても置く → どちらも版で比べることで見分けられるようになった
+- 直した所: `src/data/event-store.js`（`versionOf`、`ScoreChange.version`）、`src/data/firestore-sender.js`（書く前の版を `base` で返す）、`src/data/outbox.js`、`src/data/session.js`、`tests/unit/outbox.test.js`（版で書き直し。前のコードで 5 件が落ちた）、`tests/e2e/rapid-input.spec.js`（30 秒を待たずに終わる）、spec.md（User Story 2・Edge Cases・FR-1101・FR-1103・FR-1104・FR-1112・Key Entities・Assumptions）、plan.md、research.md、data-model.md、contracts、tasks.md（T019）、CLAUDE.md、001 の research.md
+- 判定し直し（印は変えない）: CHK001 — 満たす — FR-1101・FR-1104。CHK002 — 満たす — FR-1103（後に書かれた更新・30 秒）。CHK004 — 満たす — FR-1101（置き換え）・data-model.md。CHK006 — 満たす — 「前に書いた値」の言葉は使わなくなり、新旧を書き込みの時刻で決めると FR-1103・Assumptions に書いた。CHK007 — 満たす — FR-1103。CHK008 — 満たす — FR-1103。CHK010 — 満たす — FR-1105・data-model.md・contracts。CHK013 — 満たす — contracts（`observe(docId, version)`、`base`）。CHK019 — 満たす — User Story 2 のシナリオ 2。CHK020 — 満たす — シナリオ 3。CHK025 — 満たす — FR-1104・Edge Cases
+- テスト: test:unit 240 件、test:rules 63 件、test:e2e 251 件通過・2 件スキップ（469 秒）

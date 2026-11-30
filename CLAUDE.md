@@ -94,8 +94,9 @@ T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.
   スコア表の記号は `frameMarks` のまま `X`・`/` で、画面の部品が絵に置き換える。画面のテストは文字ではなく `data-mark` で確かめる（010）。
 - 送信待ちリスト（`src/data/outbox.js`）は Firebase に依存しない形にしてあり、送る処理は `firestore-sender.js` にある。
   画面に出す値は `displayFor()`（送信待ち → 送り終えたがサーバーから届いていない「つなぎの表示」）、「送信待ち」かどうかは
-  `pendingFor()`（送信待ちだけ）で見分ける。サーバーで確定した値が届いたことは、`session.js` が `outbox.observe()` で知らせる
+  `pendingFor()`（送信待ちだけ）で見分ける。サーバーで確定した更新が届いたことは、`session.js` が `outbox.observe(docId, version)` で知らせる
   （トランザクションの書き込みは手元のキャッシュに先に入らないので、書けてから届くまで表示が戻らないように。012 の Issue #21）。
+  どの更新が新しいかは、値の並びではなく `updatedAt` の版（`event-store.js` の `versionOf`）で比べる。`firestore-sender.js` は書く前の版を `base` として返す。
 - 描き直しても入力中の欄が消えないよう、描き直す入力欄には必ず `id` を付ける（`deferWhileEditing`）。
 
 - 参加用 URL を開いた人は、誰でも入力・編集できる（役割による権限の区別はしない）。その代わり、削除と修正には

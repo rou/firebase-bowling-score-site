@@ -83,4 +83,10 @@ test('続けて入力する間、表示の投球が前の状態に戻らない�
     await expect.poll(async () => (await readScore(eventId, id))?.rolls).toEqual(rolls);
   }
   expect(await page.evaluate(() => window.__regressions)).toEqual([]);
+  // サーバーからこの書き込みの版が届くと、30 秒を待たずに、つなぎの表示が終わる（版で見分けられる。FR-1103・R1105）
+  await expect.poll(() => page.evaluate(async (eventId) => {
+    const { getSession } = await import('/src/data/session.js');
+    const { outbox } = getSession(eventId);
+    return ['p1_1', 'p2_1', 'p3_1'].map((id) => outbox.displayFor(id));
+  }, eventId)).toEqual([null, null, null]);
 });

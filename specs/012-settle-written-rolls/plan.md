@@ -12,9 +12,9 @@ Issue #21 に対応する。送信待ちリスト（`src/data/outbox.js`）は�
 
 送信待ちリストに「つなぎの表示」（送り終えたが、まだサーバーから届いていない最新の値）を足して直す。
 
-- 書けたら、op を外す**前に**、つなぎの表示を docId ごとに置く（R1101・R1103）。送信中にその書き込みがもう届いていたら置かない（R1104）。
+- 書けたら、op を外す**前に**、つなぎの表示を docId ごとに置く（R1101・R1103）。送信中にその書き込みか後の更新がもう届いていたら置かない（R1104）。
 - 表示に使う値は、送信待ち → つなぎの表示 → サーバーの値の順にする。そのための `displayFor(docId)` を足す。今の `pendingFor(docId)` は送信待ちだけを返すまま残す（R1102）。「送信待ち」の表示と上書きの通知は、今と同じく送信待ちだけを見る（FR-1106・FR-1107）。
-- サーバーの値が届いたら、`session.js` が `outbox.observe(docId, rolls, { mine })` で知らせる（`mine` は `updatedBy` が自分の uid か）。同じ値、この端末がその間に書いたどの値とも違う値、ほかの端末の書き込みなら、つなぎの表示を終える。この端末が前に書いた値（遅れて届いた古い値）なら続ける（R1105）。
+- どの更新が新しいかは、スコアのドキュメントの `updatedAt`（サーバーの時刻）を数にした「版」で決める。送信の結果が、書く前の版（`base`）を返す。サーバーの更新が届いたら、`session.js` が `outbox.observe(docId, version)` で知らせる。版が `base` より新しければ（この書き込みか、その後の書き込み）終え、古ければ（遅れて届いた前の更新）続ける（R1104・R1105。PR #22 のレビューで、値の比べからこの形に変えた）。
 - 30 秒たったら終える（clarify。R1106）。時計は差し替えられるようにして、ユニットテストで確かめる。
 - 画面のテストに、送信の成功の瞬間に必ず次のキーを送るテストを足す（R1107）。retries は足さない。
 
@@ -38,7 +38,7 @@ Issue #21 に対応する。送信待ちリスト（`src/data/outbox.js`）は�
 
 **Performance Goals**: 変えない。つなぎの表示は docId ごとに 1 つで、30 秒で消えるので、メモリは増えない
 
-**Constraints**: 送信待ちリストは Firebase に依存しない（FR-1109）。サーバーの値と書いた人は、`session.js` から `observe` で受け取る
+**Constraints**: 送信待ちリストは Firebase に依存しない（FR-1109）。サーバーの更新の版は、`session.js` から `observe` で受け取る
 
 **Scale/Scope**: `outbox.js`（つなぎの表示）、`event-store.js`（表示の値と「送信待ち」を別の関数で受ける）、`session.js`（つなぐ）、ユニットテスト 1 つ、画面のテスト 1 つ、記録（`CLAUDE.md`、001 の research.md の R1 への追記）
 
@@ -81,17 +81,18 @@ specs/012-settle-written-rolls/
 
 ```text
 src/data/outbox.js          # つなぎの表示（settling）、displayFor、observe、settleMs・timers の deps
-src/data/event-store.js     # setOverlay(rollsFn, pendingFn): 表示の値と「送信待ち」を別に受ける
-src/data/session.js         # displayFor / pendingFor を store に渡し、onScoreChange で observe を呼ぶ（updatedBy で mine を決める）
+src/data/event-store.js     # setOverlay(rollsFn, pendingFn): 表示の値と「送信待ち」を別に受ける。versionOf と、ScoreChange の version
+src/data/session.js         # displayFor / pendingFor を store に渡し、onScoreChange で observe(docId, version) を呼ぶ
+src/data/firestore-sender.js # written のとき、書く前の版（base）を返す（PR #22）
 tests/unit/outbox.test.js   # つなぎの表示のテスト
 tests/e2e/rapid-input.spec.js  # 送信の成功の瞬間に次のキーを送るテスト
 specs/001-bowling-score-sharing/research.md  # R1 に、つなぎの表示の段落を足す
 CLAUDE.md                   # 不安定なテストの記述と、送信待ちリストの決まりを直す
 ```
 
-**Structure Decision**: `src/score/`、`src/ui/`（`input.js` の `doRoll` を含む）、`conflicts.js`、`history.js`、`firestore-sender.js`、ルール、
+**Structure Decision**: `src/score/`、`src/ui/`（`input.js` の `doRoll` を含む）、`conflicts.js`、`history.js`、ルール、
 `playwright.config.js`（retries を足さない）、`prototype/bowling.html` には触らない。`doRoll` は `store.rollsOf` を通して値を読むので、
-`rollsOf` の値が戻らなくなれば、判定（`/` と今投げる人）も正しくなる（FR-1102）。
+`rollsOf` の値が戻らなくなれば、判定（`/` と今投げる人）も正しくなる（FR-1102）。`firestore-sender.js` は、書く前の版（`base`）を結果に足すだけで、書き方と判定（`decide`）は変えない（PR #22）。
 
 ## Complexity Tracking
 
