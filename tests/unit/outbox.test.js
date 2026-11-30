@@ -258,13 +258,15 @@ describe('つなぎの表示（012、research.md の R1101〜R1106）', () => {
     expect(box.displayFor('p1_1')).toBeNull();
   });
 
-  it('PR #22: 版が base と同じ（同じミリ秒）とき、値もつなぎの表示と同じなら終え、違えば続ける', async () => {
+  it('PR #22: 版が base と同じ（同じミリ秒）更新では終えない。[7]・[7,2] が同じ版のあと「1 つ戻す」が書けても戻らない', async () => {
     const box = make(async () => ({ status: 'written', base: 5 }));
-    box.enqueue({ kind: 'set', docId: 'p1_1', before: [7], after: [7, 2] });
+    box.enqueue({ kind: 'undo', docId: 'p1_1', before: [7, 2], after: [7] });
     await box.flush();
-    box.observe('p1_1', 5, [7]); // 置き換えた書き込みが遅れて届いた
-    expect(box.displayFor('p1_1')).toEqual([7, 2]);
-    box.observe('p1_1', 5, [7, 2]); // この書き込みが同じミリ秒で届いた
+    box.observe('p1_1', 5); // [7]（同じ版の前の書き込み）
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 5); // [7, 2]（置き換えた書き込み）
+    expect(box.displayFor('p1_1')).toEqual([7]);
+    box.observe('p1_1', 6); // 戻しの [7]
     expect(box.displayFor('p1_1')).toBeNull();
   });
 

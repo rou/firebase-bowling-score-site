@@ -103,6 +103,8 @@ description: "Task list for 012-settle-written-rolls"
 
 - [X] T020 3 回目のレビュー（`updatedAt` はミリ秒の精度で、同じドキュメントへの書き込みが違う時刻になる保証が無い）に対応する: Firestore の `REQUEST_TIME` の定めを research.md の R1104 に出典とともに書き、spec.md の Assumptions と FR-1103 に、同じ版のときの扱い（値がつなぎの表示と同じなら終え、違えば続ける）と最悪の場合（この書き込みの値を最大 30 秒）を書く。`src/data/outbox.js` の `observe(docId, version, rolls)` に同じ版の扱いを足し、`src/data/session.js` から値も渡す。`tests/unit/outbox.test.js` に同じ版のテストを足す
 
+- [X] T021 4 回目のレビュー（同じ版で値も同じなら終える、とすると、同じミリ秒の前の書き込みで終えて戻る）に対応する: `src/data/outbox.js` の `observe(docId, version)` から同じ版の分岐を外し、版が `base` より新しいときだけ終える。`src/data/session.js` は値を渡さない。`tests/unit/outbox.test.js` の同じ版のテストを、指摘の順（[7]・[7,2] が同じ版、そのあと戻しの [7]）で戻らないことに置き換える。spec.md の Assumptions・FR-1103、research.md の R1104・R1105、data-model.md、contracts に、残る誤り（同じドキュメントへ 1 ミリ秒に 3 つの書き込み）と最悪の場合を書く
+
 ---
 
 ## Dependencies & Execution Order

@@ -136,3 +136,10 @@
 - 直した所: `src/data/outbox.js`（`observe(docId, version, rolls)`）、`src/data/session.js`、`tests/unit/outbox.test.js`（同じ版のテスト）、spec.md、research.md、data-model.md、contracts、tasks.md（T020）、CLAUDE.md
 - 判定し直し（印は変えない）: CHK002 — 満たす — FR-1103（同じ版の扱いを足した）。CHK006 — 満たす — Assumptions（比べ方と精度と出典）。CHK008 — 満たす — FR-1103。CHK013 — 満たす — contracts（`observe(docId, version, rolls)`）。CHK026 — 満たす — Assumptions に前提の出典（REQUEST_TIME）を足した
 - テスト: test:unit 241 件、test:rules 63 件、test:e2e 251 件通過・2 件スキップ（469 秒）
+
+## 2026-11-30 impl-loop: PR #22 のレビュー 4 往復目
+
+- 指摘 1 件（対応）: outbox.js:179（Major）— 3 往復目で足した「版が同じで値も同じなら終える」により、同じミリ秒に [7]・[7,2] が書かれたあと「1 つ戻す」の [7] が書けると、前の [7] で終えて続く [7,2] が出る → 同じ版の分岐を外し、版が `base` より新しいときだけ終える（前の状態に戻さない側。同じミリ秒では最大 30 秒残る）（T021）
+- 本文の Architecture findings（Trivial）: base と同じミリ秒に、さらに別の値が書かれると、30 秒までその値が出ない → 残る誤りとして spec.md の Assumptions と research.md の R1104 に書いた（同じドキュメントへ 1 ミリ秒に 3 つの書き込みが要る。順を保証する番号の項目は FR-1110 によりとらない）
+- 判定し直し（印は変えない）: CHK002 — 満たす — FR-1103（同じ版では終えない）。CHK006 — 満たす — Assumptions。CHK008 — 満たす — FR-1103。CHK013 — 満たす — contracts（`observe(docId, version)`）。CHK024 — 満たす — Edge Cases と Assumptions（30 秒で終わる場合が増えたが、受け入れる理由と最悪の場合を書いた）
+- テスト: test:unit 241 件、test:rules 63 件、test:e2e 251 件通過・2 件スキップ（482 秒）

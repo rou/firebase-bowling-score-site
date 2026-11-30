@@ -60,7 +60,7 @@ export function getSession(eventId) {
   outbox.subscribe(() => store.refresh());
   // サーバーで確定した更新が届いたら、その版（updatedAt）で、つなぎの表示を終えるかを決める（012 の R1105）
   store.onScoreChange((ch) => {
-    if (!ch.hasPendingWrites && !ch.fromCache && ch.version !== null) outbox.observe(ch.docId, ch.version, ch.rolls);
+    if (!ch.hasPendingWrites && !ch.fromCache && ch.version !== null) outbox.observe(ch.docId, ch.version);
   });
 
   const session = { eventId, store, outbox, history, nameOf, uid: currentUid };
