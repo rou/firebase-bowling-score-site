@@ -105,3 +105,8 @@
 - T014・T015: 001 の research.md の R1 に「つなぎの表示」の段落、CLAUDE.md に 012 の状態と送信待ちリストの決まり（`displayFor`・`pendingFor`・`observe`）を足した
 - 手での確認の残り: T017（quickstart.md の 5。利用者が行う）
 - T016: `test:unit` 238 件、`test:rules` 63 件、`mark-icons` を直したあとの全体の `test:e2e` 251 件通過・失敗 0・2 件スキップ（479 秒）
+
+## 2026-11-30 impl-loop: converge（1 周目）
+
+- 指摘 0 件（CRITICAL 0・HIGH 0・MEDIUM 0）。tasks.md は変えない。抜ける
+- 手での確認の残り: T017（quickstart.md の 5）
