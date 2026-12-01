@@ -103,3 +103,9 @@
 - T014: `CLAUDE.md` の「現在の状態」に 013 と、残りの手での確かめ（T016）を足した。「実装で気をつけること」に `createKeypad`・`update`・`keypadState` と `setMarkKind` の決まりを足した
 - T015: `npm run test:unit` 17 ファイル・246 件通過、`npm run test:rules` 63 件通過
 - 手での確認の残り: T016（quickstart.md の 5。本物の端末で、指で押したまま待ってから離す・見た目がライトとダークで変わらない・外へずらすと記録されない）
+
+## 2026-12-01 converge（1 周目）
+
+- 結果: converged（CRITICAL 0・HIGH 0・MEDIUM 0・LOW 0）。tasks.md は変えていない
+- 確かめた所: FR-1201〜1208、SC-1201〜1204、US1〜US3 の受け入れシナリオ、R1201〜R1208、contracts/keypad.md、憲章 8 原則
+- 抜ける。手での確認の残りは T016
