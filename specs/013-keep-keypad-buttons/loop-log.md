@@ -89,3 +89,17 @@
 - 件数: CRITICAL 0・HIGH 0・MEDIUM 0・LOW 1（L1 のまま）。カバー率 100%: FR-1201（T005・T008）、FR-1202（T005・T009）、FR-1203（T002・T003・T004・T007）、FR-1204（T007・T010）、FR-1205（T011・T016）、FR-1206（T011・T015）、FR-1207（T005・T010）、FR-1208（T012）、SC-1201（T006・T009）、SC-1202（T011・T013・T015）、SC-1203（T012）、SC-1204（T011・T016）
 - 依存の順（Phase 2 → US1 → US2 → US3）と [P]（T002・T004・T014）に食い違い無し。憲章との食い違い無し
 - 基準を満たしたので抜ける
+
+## 2026-12-01 implement
+
+- T002（ユニット）: `tests/unit/keypad.test.js` の 5 件が、`keypadState` が無いので落ちることを確かめた → T003 のあと 17 ファイル・246 件すべて通過
+- T006（直す前の画面のテスト）: `keypad-redraw` を 3 端末で動かし、18 件すべてが落ちた（T010 の絵の上を押すテストを含む）。理由は、押した投球が記録されないこと（見出しが「1 フレーム 1 投目・残り 10 本」のまま、`rolls` が `[5]` のまま）。描き直しが起きたことの確かめ（見出しの印）は通っていた
+- T007・T008: `createKeypad`・`update` と、入力画面の骨組み。最初は枠の `div` で包んだが、要素の並びが前と変わる（FR-1205）ので、前と同じ並びのまま、見出しとゲームの番号は `replaceWith` でその場で替え、スコア表と順位は前と同じ `div` の中身を替える形にした
+- T009: `keypad-redraw` 18 件すべて通過（17.3 秒）
+- T011: `input-lane mark-icons rapid-input conflict realtime offline-sync connection-wait auth-config-error edit-game no-null-text a11y-theme` は 184 件すべて通過（7.0 分）
+- T012（1 回目、使わない）: 実行の途中で Mac が落ちた。596 件通過のあと、597 件目（`input-lane` のレーンを覚えるテスト）が 1 分の時間切れになり、そのあとは 1 件 50ms ほどで次々に落ちた（環境が壊れたためと見ている。推測）。実行を止め、残ったテスト用のサーバーを止めてから、最初からやり直した
+- T012（2 回目）: `input-lane`（3 件）と `keypad-redraw`（6 件）を 3 端末 × `--repeat-each=72` で動かし、1944 件すべて通過（失敗 0、30.8 分）。`input-lane` は各テスト 216 回（SC-1203）。`playwright.config.js` に `retries` は無い
+- T013: `npm run test:e2e` の全体は 269 件通過・0 件失敗・2 件スキップ（8.2 分、496 秒）。012 のあとの全体（482 秒）と、ほぼ同じ
+- T014: `CLAUDE.md` の「現在の状態」に 013 と、残りの手での確かめ（T016）を足した。「実装で気をつけること」に `createKeypad`・`update`・`keypadState` と `setMarkKind` の決まりを足した
+- T015: `npm run test:unit` 17 ファイル・246 件通過、`npm run test:rules` 63 件通過
+- 手での確認の残り: T016（quickstart.md の 5。本物の端末で、指で押したまま待ってから離す・見た目がライトとダークで変わらない・外へずらすと記録されない）

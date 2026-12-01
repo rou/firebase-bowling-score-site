@@ -22,11 +22,13 @@ Status を In progress・In review に進める。Issue #8）も実装済み。`
 サーバーの値が届くまでの一瞬に表示が前に戻り、すばやく続けた入力が無視されたり直前の投球を消したりしていたのを、送り終えた値を
 表示に重ねて直す。Issue #21）も実装済み。これで、すばやく続けて入力する画面のテスト（`input-lane` など）が、まれに落ちていたのも直った
 （直す前は 72 回中 4 回、直したあとは 1080 回中 0 回。012 の loop-log.md）。全体の画面のテストは 8 分ほどかかる。
+`specs/013-keep-keypad-buttons/`（入力パッドのボタンを押してから離すまでの間に描き直されると、押したボタンが置き換わって
+入力が消えていたのを、入力画面の入力パッドを作り直さない形にして直す。Issue #23）も実装済み。
 残りは、001 の tasks.md の T071（読み書きの回数の実測）、T072（本物の端末での確認）、T073（作者の本番のプロジェクトの
 準備とデプロイ。README の「自分の Firebase プロジェクトで動かす」に従う）、002 の tasks.md の T016（手での確認）と、
 004 の tasks.md の T005・T006・T008（PR での確認）と、005 の tasks.md の T019（帯の見た目の手での確認）と、
 006 の tasks.md の T013（次の spec-loop と impl-loop での確認）と、007 の tasks.md の T020（手での確認）と、008 の tasks.md の
-T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.md の T015（手での確認）と、010 の tasks.md の T023（手での確認）と、011 の tasks.md の T012（手での確認）と、012 の tasks.md の T017（手での確認）。
+T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.md の T015（手での確認）と、010 の tasks.md の T023（手での確認）と、011 の tasks.md の T012（手での確認）と、012 の tasks.md の T017（手での確認）と、013 の tasks.md の T016（本物の端末での手での確認）。
 005 の T016（本番の識別の失敗）は、匿名ログインを有効にして直した（原因は research.md の R408）。
 新しい作業は `main` から機能ごとのブランチを切って行う。
 
@@ -89,7 +91,12 @@ T019・T020（次の spec-loop と impl-loop での確認）と、009 の tasks.
   （QR コードの SVG だけが例外）。
 - 要素の中身を入れ替えるときは、`replaceChildren` を直接呼ばず `src/ui/dom.js` の `setChildren()` を使う。`el()` と同じ
   決まりで `null`・`undefined`・`false` を飛ばす（直接呼ぶと「null」の文字が出る。009 の Issue #11）。
+- 入力画面の入力パッドは `src/ui/components/keypad.js` の `createKeypad()` で 1 回だけ作り、描き直しでは `update()` で今の状態を
+  今の要素に書く（状態の計算は純粋な関数 `keypadState()`）。入力画面の `render` は、入力パッドとその祖先を DOM から外さず、変わる所
+  だけを入れ替える（押してから離すまでの間にボタンが外れると click が出ず、投球が消える。013 の Issue #23）。
+  幹事の修正の画面は、作り直す形の `keypad()` のまま。
 - ストライク・スペアの絵は `src/ui/components/mark-icon.js` の `markIcon()` で描く（`createElementNS`、`innerHTML` は使わない）。
+  絵の種類を替えるときは、要素を替えずに `setMarkKind()` を使う（押している途中の絵が消えないように。013）。
   ストライクは左右の 2 つの三角、スペアは右下の三角。色は置かれた場所の文字の色（赤にしない。011）。
   スコア表の記号は `frameMarks` のまま `X`・`/` で、画面の部品が絵に置き換える。画面のテストは文字ではなく `data-mark` で確かめる（010）。
 - 送信待ちリスト（`src/data/outbox.js`）は Firebase に依存しない形にしてあり、送る処理は `firestore-sender.js` にある。
