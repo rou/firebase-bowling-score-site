@@ -54,7 +54,7 @@
   - CHK010 — 満たす — Clarifications、Edge Cases、Assumptions、plan の Structure Decision、R1205
   - CHK011 — 満たす — FR-1204、Assumptions、R1204
   - CHK012 — 満たす — Assumptions（修正の画面は変えない）、R1205、contracts/keypad.md の `keypad(p)`
-  - CHK013 — 満たす — plan の Constitution Check、Technical Context の Constraints
+  - CHK013 — 満たす — plan の Constitution Check、Technical Context の Constraints（2026-12-02、PR #24 のレビューのあと利用者に聞き、利用者が承認した）
   - CHK014 — 直して満たした — FR-1207、R1206（`store.refresh()` を押下と離すの間に入れ、見出しの印で描き直しを確かめる）
   - CHK015 — 満たす — US3 のシナリオ 1（3 端末とも、記録されずに落ちる）、SC-1201
   - CHK016 — 満たす — SC-1203（Emulator、workers 1、3 端末 × 72 回）
@@ -109,3 +109,10 @@
 - 結果: converged（CRITICAL 0・HIGH 0・MEDIUM 0・LOW 0）。tasks.md は変えていない
 - 確かめた所: FR-1201〜1208、SC-1201〜1204、US1〜US3 の受け入れシナリオ、R1201〜R1208、contracts/keypad.md、憲章 8 原則
 - 抜ける。手での確認の残りは T016
+
+## 2026-12-02 PR #24 のレビュー（1 往復目）
+
+- 指摘 3 件（すべてスレッド）
+  - requirements.md の「Feature meets measurable outcomes」を、手での確認（T016）が終わるまで外す → 対応しない。仕様の品質のチェックリストで、`[x]` は要件が成功の基準を満たせる形で書かれていることを示し、実装や手での確認が終わったことではない（012 でも T017 が残ったまま `[x]`）
+  - CHK013（憲章との矛盾が無いか）をエージェントの判断だけで `[x]` にした → 利用者に聞いた。答え: 利用者が承認（plan.md の Constitution Check で 8 原則すべて合格、憲章の変更・例外は無い）。CHK013 は利用者の承認による `[x]` とする
+  - quickstart.md の 5 は、同じネットワークのスマホからはつながらない → 対応した。開発サーバー・Emulator・アプリの接続先が `127.0.0.1` だけであることを書き、開発機の iOS シミュレーターか、自分の Firebase プロジェクトに置いた版で確かめる手順にした（設定は変えない）
