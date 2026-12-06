@@ -11,7 +11,7 @@ import { href, navigate } from '../../router.js';
 import { pageHeader, loadingOrMissing, gameTabs } from '../components/page.js';
 import { scoreSheet, scrollToCurrent } from '../components/scoresheet.js';
 import { markLegend } from '../components/mark-icon.js';
-import { keypad } from '../components/keypad.js';
+import { createKeypad } from '../components/keypad.js';
 import { rankingView } from '../components/ranking-view.js';
 import { showToast } from '../components/toast.js';
 
@@ -71,6 +71,28 @@ export function inputView(root, route) {
     onRetry: () => render(),
     warn: (message) => showToast(message, { kind: 'warn', key: 'input-prepare' }),
   });
+
+  // レーンの表示の骨組み。1 回だけ作り、描き直しでは枠の中身だけを入れ替える。入力パッドは DOM から外さない
+  // （押している途中のボタンが外れると click が出ず、投球が記録されない。013 の Issue #23、research.md の R1201）
+  const pad = createKeypad({ onPins: (pins) => doRoll(pins), onUndo: () => doUndo() });
+  // 要素の並びは前と同じ（body の直下に「レーンを変える」の行・ゲームの番号・split）。変わる所は、その場で入れ替える
+  const laneRow = el('div', { class: 'row' },
+    el('a', { class: 'btn btn-ghost', href: href('input', { eventId, query: { pick: '1' } }) }, 'レーンを変える'));
+  const sheetBox = el('div');
+  const sideBox = el('div', { class: 'side' });
+  let tabsNode = document.createTextNode('');
+  let headNode = document.createTextNode('');
+  const padBox = el('div', { class: 'pad', 'aria-label': '入力パッド' },
+    headNode,
+    pad.el,
+    el('p', { class: 'note kbd-hint' }, 'キーボードでも入力できます: 数字・X・/・-（0 本）、Backspace で 1 つ戻す'));
+  const split = el('div', { class: 'split' }, el('div', {}, sheetBox, padBox), sideBox);
+  /** 前の要素をその場で新しい要素に替える。新しい要素が無ければ空の文字に替える（el() の子が null のときと同じく何も出ない） */
+  const swap = (prev, next) => {
+    const node = next ?? document.createTextNode('');
+    if (prev !== node) prev.replaceWith(node);
+    return node;
+  };
 
   const renderPicker = (state, notice = null) => {
     const lanes = lanesOf(state.event);
@@ -172,31 +194,25 @@ export function inputView(root, route) {
         el('span', {}, `${n.frame + 1} フレーム ${n.ball + 1} 投目・残り ${n.maxPins} 本`));
     } else if (me) headLine = el('div', { class: 'pad-head' }, el('b', {}, me.name), el('span', {}, 'このゲームは終わりました'));
 
-    const pad = el('div', { class: 'pad', 'aria-label': '入力パッド' },
-      headLine,
-      keypad({
-        next: me && !allDone ? n : null,
-        onPins: doRoll,
-        onUndo: doUndo,
-        canUndo: session.history.size() > 0,
-        disabled: expired,
-      }),
-      el('p', { class: 'note kbd-hint' }, 'キーボードでも入力できます: 数字・X・/・-（0 本）、Backspace で 1 つ戻す'));
+    pad.update({
+      next: me && !allDone ? n : null,
+      canUndo: session.history.size() > 0,
+      disabled: expired,
+    });
+    headNode = swap(headNode, headLine);
 
-    const sheet = el('div', {},
+    setChildren(sheetBox,
       el('div', { class: 'lane-title' }, `レーン ${lane.name}`),
       entries.length
         ? scoreSheet(entries, { currentPlayerId: current, onSelect: (pid) => { current = pid; render(); }, caption: `レーン ${lane.name} のスコア表` })
         : el('p', { class: 'note' }, '幹事画面で、このゲームの割り当てを決めてください。'),
       entries.length ? markLegend() : null);
-
-    setChildren(body,
-      el('div', { class: 'row' },
-        el('a', { class: 'btn btn-ghost', href: href('input', { eventId, query: { pick: '1' } }) }, 'レーンを変える')),
-      gameTabs(state.event.gameCount, game, (g) => { game = g; current = null; render(); }),
-      el('div', { class: 'split' },
-        el('div', {}, sheet, pad),
-        el('div', { class: 'side' }, rankingView(store, game, { tab: rankTab, onTab: (t) => { rankTab = t; render(); } }))));
+    setChildren(sideBox, rankingView(store, game, { tab: rankTab, onTab: (t) => { rankTab = t; render(); } }));
+    const tabs = gameTabs(state.event.gameCount, game, (g) => { game = g; current = null; render(); });
+    if (split.parentNode !== body) {
+      tabsNode = tabs ?? document.createTextNode('');
+      setChildren(body, laneRow, tabsNode, split);
+    } else tabsNode = swap(tabsNode, tabs);
     document.body.classList.add('has-pad');
     requestAnimationFrame(() => scrollToCurrent(body));
   };

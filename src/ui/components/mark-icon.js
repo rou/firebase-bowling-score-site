@@ -32,18 +32,27 @@ export function markKind(mark) {
  * @returns {SVGSVGElement}
  */
 export function markIcon(kind) {
-  const d = PATHS[kind];
-  if (!d) throw new Error(`unknown mark kind: ${kind}`);
+  if (!PATHS[kind]) throw new Error(`unknown mark kind: ${kind}`);
   const svg = /** @type {SVGSVGElement} */ (document.createElementNS(SVG_NS, 'svg'));
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('class', 'mark-icon');
-  svg.setAttribute('data-icon', kind);
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', d);
-  svg.append(path);
+  svg.append(document.createElementNS(SVG_NS, 'path'));
+  setMarkKind(svg, kind);
   return svg;
+}
+
+/**
+ * markIcon() が作った絵の種類を、要素を替えずに替える（013 の R1203）。押している途中の絵が消えないように。
+ * @param {SVGSVGElement} svg
+ * @param {'strike' | 'spare'} kind
+ */
+export function setMarkKind(svg, kind) {
+  const d = PATHS[kind];
+  if (!d) throw new Error(`unknown mark kind: ${kind}`);
+  svg.setAttribute('data-icon', kind);
+  svg.querySelector('path').setAttribute('d', d);
 }
 
 /** スコア表の下に置く凡例（FR-909）。絵は飾りで、名前の文字で伝える */
